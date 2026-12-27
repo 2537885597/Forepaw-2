@@ -1,0 +1,32 @@
+{
+  "id": "focus-buddy",
+  "name": "专注小伙伴",
+  "version": "1.0.0",
+  "description": "示例插件：摸头时给你打气，AI 进入完成状态时冒爱心并转圈，报错时安慰你，毛线球滚走时欢呼。",
+  "rules": [
+    {
+      "on": "pet",
+      "say": "摸摸头，加油写代码！",
+      "saySec": 2.4,
+      "sound": "purr"
+    },
+    {
+      "on": "companion.done",
+      "say": "太棒啦，又搞定一件事！",
+      "saySec": 3.0,
+      "action": "roll",
+      "actionSec": 0.9
+    },
+    {
+      "on": "companion.error",
+      "say": "没关系，深呼吸，我陪你一起看报错～",
+      "saySec": 3.2,
+      "sound": "meow"
+    },
+    {
+      "on": "drag.end",
+      "say": "毛线球滚走啦！",
+      "saySec": 1.8
+    }
+  ]
+}
