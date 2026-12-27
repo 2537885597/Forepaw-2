@@ -1,0 +1,14 @@
+{
+  "name": "forepaw-2-bake",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bakes the CatCursor-derived frame atlas (dist/frames/frames.bin) embedded into Forepaw-2.exe",
+  "license": "MIT",
+  "scripts": {
+    "bake": "node bake.cjs"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "sharp": "0.35.6"
+  }
+}
