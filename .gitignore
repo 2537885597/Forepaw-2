@@ -1,0 +1,20 @@
+# Build outputs
+/dist/
+/build/
+*.o
+*.res
+*.log
+
+# Bake tooling dependencies (npm ci regenerates node_modules / bake outputs)
+/tools/bake/node_modules/
+
+# Editor / IDE
+.vs/
+.vscode/
+.idea/
+*.user
+
+# Local runtime data / test temp
+/.forepaw2-data/
+/tests/.tmp/
+*.tmp
