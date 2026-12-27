@@ -1,0 +1,98 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-x64:
+    name: Windows x64 build & test
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js (for baking the frame atlas)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up MSYS2 UCRT64 toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-zlib
+          path-type: inherit
+
+      - name: Show toolchain versions
+        run: |
+          g++ --version | Select-Object -First 1
+          windres --version | Select-Object -First 1
+          node --version
+          npm --version
+
+      - name: Build and test
+        run: ./build.ps1 -Test
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Forepaw-2-Windows-x64
+          if-no-files-found: error
+          path: |
+            dist/Forepaw-2-Setup.exe
+            dist/Forepaw-2-Windows-x64.zip
+            dist/Forepaw-2.exe
+            dist/Uninstall.exe
+            dist/SHA256SUMS.txt
+
+      - name: Publish GitHub Release (tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Forepaw-2 ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          files: |
+            dist/Forepaw-2-Setup.exe
+            dist/Forepaw-2-Windows-x64.zip
+            dist/Forepaw-2.exe
+            dist/SHA256SUMS.txt
+          body: |
+            ## Forepaw-2 ${{ github.ref_name }} — 开源猫猫鼠标（前前追着黑色光点跑）
+
+            以 [SpaceX-Vision/CatCursor](https://github.com/SpaceX-Vision/CatCursor) 为美术与动画起点二次开发的 Windows 猫猫鼠标：系统光标是黑色光点，黑英短「前前」或橘猫追着光点跑；支持 HTTP API / MCP / Skill / 插件。
+
+            ### 下载
+            | 文件 | 说明 |
+            | --- | --- |
+            | `Forepaw-2-Setup.exe` | Windows 安装包（推荐，静默安装：`Forepaw-2-Setup.exe --silent`） |
+            | `Forepaw-2-Windows-x64.zip` | 便携包（解压后直接运行 `Forepaw-2.exe`） |
+            | `Forepaw-2.exe` | 主程序（单文件，可配合下方 PowerShell 安装脚本） |
+            | `SHA256SUMS.txt` | 以上文件的 SHA-256 校验和 |
+
+            ### PowerShell 安装
+            ```powershell
+            irm https://raw.githubusercontent.com/${{ github.repository }}/main/install.ps1 | iex
+            ```
+
+            ### 校验
+            ```powershell
+            Get-FileHash .\Forepaw-2-Setup.exe -Algorithm SHA256
+            Get-Content .\SHA256SUMS.txt
+            ```
+
+            完整文档见仓库 `README.md` 与 `docs/`；AI 接入运行 `.\install-skill.ps1`。
