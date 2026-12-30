@@ -4,9 +4,15 @@
 
 namespace fp {
 
+// "Bell" is the legacy name of the click/paw-tap sound (kept for API/plugin
+// compatibility); its default WAV is now a soft double paw pat ("pa-pa").
 enum class SoundKind { Meow = 0, Purr, Bell };
 
-// Generates tiny synthesized WAV files (meow / purr / bell) into `dir` when missing.
+// Ensures the default WAV files (meow / purr / pat) exist in `dir`.
+// - purr.wav is extracted from the embedded real-cat purr recording (RCDATA 104);
+//   if the resource is unavailable (e.g. unit-test binary), a synth fallback is written.
+// - Legacy auto-generated defaults from v1.0.0 are recognised by size and updated;
+//   any user-customised file (different size) is preserved.
 void EnsureDefaultSounds(const std::string& dir);
 
 // Resolves the wav to play for a sound kind (user-provided file in <data>/sounds wins).

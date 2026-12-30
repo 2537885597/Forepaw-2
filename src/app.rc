@@ -2,6 +2,7 @@
 
 101 ICON "assets/app.ico"
 102 RCDATA "dist/frames/frames.bin"
+104 RCDATA "resources/sounds/purr.wav"
 1 RT_MANIFEST "src/app.manifest"
 
 1 VERSIONINFO

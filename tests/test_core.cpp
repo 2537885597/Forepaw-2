@@ -240,6 +240,54 @@ static void TestSound() {
     CHECK(ReadFileBytes(path, bytes));
     CHECK(bytes.size() > 1000);
     CHECK(bytes.size() > 4 && bytes.compare(0, 4, "RIFF") == 0);
+    CHECK(bytes.size() > 12 && bytes.compare(8, 4, "WAVE") == 0);
+  }
+  // Soft paw-pat click: a short double-tap (0.22-0.32 s), never shrill/hot.
+  {
+    std::string bell;
+    CHECK(ReadFileBytes(JoinPath(dir, "bell.wav"), bell));
+    const size_t dataBytes = bell.size() - 44;
+    const double seconds = dataBytes / 2.0 / 22050.0;
+    CHECK(seconds > 0.22 && seconds < 0.32);
+    int16_t peak = 0;
+    int zc = 0, prev = 0, first = 1;
+    for (size_t i = 44; i + 1 < bell.size(); i += 2) {
+      const int16_t s = static_cast<int16_t>(static_cast<uint16_t>(static_cast<uint8_t>(bell[i])) |
+                                             (static_cast<uint16_t>(static_cast<uint8_t>(bell[i + 1])) << 8));
+      if (s > peak || -s > peak) peak = static_cast<int16_t>(s < 0 ? -s : s);
+      const int sign = s >= 0 ? 1 : -1;
+      if (!first && sign != prev) zc++;
+      prev = sign;
+      first = 0;
+    }
+    CHECK(peak < 22000);                  // ~0.67 FS at most: gentle volume
+    CHECK(zc / seconds < 2500.0);         // low-mid "pat", not a high-pitched chime
+  }
+  // Fallback purr (unit-test binary has no embedded recording) is still generated.
+  {
+    std::string purr;
+    CHECK(ReadFileBytes(JoinPath(dir, "purr.wav"), purr));
+    CHECK(purr.size() > 20000);
+  }
+  // Legacy v1.0.0 auto-generated defaults (known sizes) are upgraded on next Init...
+  {
+    WriteFileBytes(JoinPath(dir, "bell.wav"), std::string(27386, '\0'));
+    WriteFileBytes(JoinPath(dir, "purr.wav"), std::string(46348, '\0'));
+    EnsureDefaultSounds(dir);
+    std::string bell, purr;
+    CHECK(ReadFileBytes(JoinPath(dir, "bell.wav"), bell));
+    CHECK(ReadFileBytes(JoinPath(dir, "purr.wav"), purr));
+    CHECK(bell.size() != 27386 && bell.compare(0, 4, "RIFF") == 0);
+    CHECK(purr.size() != 46348 && purr.compare(0, 4, "RIFF") == 0);
+  }
+  // ...but a user-customised file is never overwritten.
+  {
+    const std::string custom = "MY_CUSTOM_SOUND_FILE";
+    WriteFileBytes(JoinPath(dir, "meow.wav"), custom);
+    EnsureDefaultSounds(dir);
+    std::string meow;
+    CHECK(ReadFileBytes(JoinPath(dir, "meow.wav"), meow));
+    CHECK_EQ(meow, custom);
   }
   CHECK_EQ(SoundPathFor(SoundKind::Meow, dir), JoinPath(dir, "meow.wav"));
   CHECK(EndsWith(SoundPathFor(SoundKind::Bell, dir), "bell.wav"));
