@@ -121,8 +121,8 @@ Json McpHandle(const Json& request, const OpExecutor& exec) {
     result.Set("serverInfo", info);
     result.Set(
         "instructions",
-        "Forepaw-2 是一只住在 Windows 桌面上的小猫鼠标：系统光标是一枚黑色光点（真实点击位置），小猫追着光点跑。"
-        "你可以在思考或工作时用 forepaw2_companion 同步状态，用 forepaw2_say 让它替你说一句话，用 forepaw2_action 让它做动作。"
+        "Forepaw-2 是一只住在 Windows 桌面上的小猫鼠标：系统光标是一枚光点（真实点击位置；黑猫时是黑色，橘猫时变成橘色），小猫追着光点跑。"
+        "你可以在思考或工作时用 forepaw2_companion 同步状态，用 forepaw2_say 让它替你说一句话，用 forepaw2_action 让它做动作，用 forepaw2_coat 在黑色英短（black）和橘猫（orange）之间切换。"
         "所有工具都作用在本机正在运行的 Forepaw-2 桌面上。");
     return RpcResult(id, result);
   }

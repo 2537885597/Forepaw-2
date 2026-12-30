@@ -263,7 +263,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     content += L"· 安装到当前用户目录，不需要管理员权限\n";
     content += L"· 创建开始菜单与桌面快捷方式（可在菜单中关闭）\n";
     content += L"· 可通过“设置 → 应用”或 Uninstall.exe 卸载\n\n";
-    content += L"Forepaw-2 会把系统光标换成黑色光点来标出真实点击位置，小猫会追着光点跑；随时可在托盘菜单关闭，退出时自动恢复系统光标。";
+    content += L"Forepaw-2 会把系统光标换成猫猫光点来标出真实点击位置（黑猫配黑色光点，换成橘猫后光点也变成橘色），小猫会追着光点跑；随时可在托盘菜单关闭，退出时自动恢复系统光标。";
     if (AskYesNo(L"Forepaw-2 安装", existing ? L"更新 Forepaw-2？" : L"安装 Forepaw-2？", content, existing ? L"更新" : L"安装",
                  L"取消") != IDYES) {
       CoUninitialize();

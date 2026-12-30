@@ -58,7 +58,7 @@ std::wstring HelpText() {
          L"  --version         显示版本\n"
          L"  --help            显示本帮助\n"
          L"  --mcp             作为 MCP stdio 服务器运行（供 Claude Desktop / Cursor 等接入）\n"
-         L"  --no-pointer      不替换系统光标（不显示黑色光点）\n"
+         L"  --no-pointer      不替换系统光标（不显示猫猫光点）\n"
          L"  --headless        无界面 / 无托盘 / 不替换光标（测试用，仅保留本地 API）\n"
          L"  --silent          不弹提示框（--no-dialog 同义）\n"
          L"  --data-dir <dir>  使用自定义数据目录（默认 %LOCALAPPDATA%\\Forepaw-2）\n"

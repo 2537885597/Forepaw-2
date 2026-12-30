@@ -493,6 +493,7 @@ bool App::TriggerAction(const std::string& action, double duration, std::string&
 
 void App::UpdatePointerMode() {
   if (!pointer_.initialized()) return;
+  const int dotColor = NormalizeCoat(cfg_.coat) == "orange" ? kCursorDotOrange : kCursorDotBlack;
   int desired = 1;
   if (opts_.noPointer || opts_.headless || !cfg_.replaceCursor || paused_ ||
       (cfg_.fullscreenRestore && fullscreenNow_)) {
@@ -500,7 +501,10 @@ void App::UpdatePointerMode() {
   } else if (pet_.drag) {
     desired = 2;
   }
-  if (pointer_.mode() != desired) pointer_.Set(desired);
+  // Recolour immediately when the coat changes (black cat -> black dot, orange tabby -> orange dot).
+  if (pointer_.mode() != desired || (desired == 1 && pointer_.color() != dotColor)) {
+    pointer_.Set(desired, dotColor);
+  }
 }
 
 void App::SetPaused(bool p) {
@@ -666,7 +670,7 @@ Json App::BuildStatus() {
   j.Set("ok", true);
   j.Set("name", kAppName);
   j.Set("version", kAppVersion);
-  j.Set("tagline", "开源猫猫鼠标 · 追着黑色光点跑");
+  j.Set("tagline", "开源猫猫鼠标 · 追着光点跑");
   j.Set("paused", paused_);
   j.Set("x", pet_.x);
   j.Set("y", pet_.y);
@@ -687,6 +691,7 @@ Json App::BuildStatus() {
   j.Set("cursorEnabled", !opts_.noPointer && !opts_.headless && cfg_.replaceCursor);
   j.Set("cursorReplaced", pointer_.replaced());
   j.Set("cursorMode", pointer_.mode());
+  j.Set("cursorColor", coat == "orange" ? "orange" : "black");  // dot colour follows the coat
   j.Set("fullscreen", fullscreenNow_);
   j.Set("fps", fps_);
   j.Set("dataDir", dataDir_);
@@ -1085,8 +1090,8 @@ void App::ShowTrayMenu() {
   add(kCmdSizeL, L"大小：大（116）", size == "l");
   add(kCmdSizeXl, L"大小：超大（150）", size == "xl");
   AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-  add(kCmdSounds, L"音效（喵叫 / 呼噜 / 铃铛）", cfg_.sounds);
-  add(kCmdReplaceCursor, L"系统光标改为黑色光点（真实点击位置）", cfg_.replaceCursor);
+  add(kCmdSounds, L"音效（喵叫 / 呼噜 / 啪·啪）", cfg_.sounds);
+  add(kCmdReplaceCursor, L"系统光标改为猫猫光点（随毛色黑/橘）", cfg_.replaceCursor);
   add(kCmdFullscreen, L"全屏应用时自动回避", cfg_.fullscreenRestore);
   add(kCmdAutostart, L"开机自启动", cfg_.autostart);
   AppendMenuW(m, MF_SEPARATOR, 0, nullptr);

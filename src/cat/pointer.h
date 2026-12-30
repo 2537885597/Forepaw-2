@@ -1,13 +1,15 @@
 #pragma once
-// The real pointer marker: a compact BLACK dot (white ring + faint halo) whose
-// hotspot is the dot's centre. It replaces the Windows cursor scheme while
-// Forepaw-2 is active, so the click point is always unambiguous; the big cat is
-// an overlay companion that chases the dot.
+// The real pointer marker: a compact paw-coloured dot whose hotspot is the
+// dot's centre. It replaces the Windows cursor scheme while Forepaw-2 is
+// active, so the click point is always unambiguous; the big cat is an overlay
+// companion that chases the dot. The dot follows the active coat: black cat ->
+// black dot (black core + white ring + faint white halo), orange tabby ->
+// orange dot (orange core with a deeper orange rim + white ring + warm halo).
 //
 // Guard process / SPI_SETCURSORS restore logic adapted from
 // SpaceX-Vision/CatCursor (Windows/native/laser.h, MIT License,
 // Copyright (c) 2026 CatCursor contributors); the red laser dot is replaced by
-// a black dot to match the Forepaw-2 / catcursor.space look.
+// a black / orange dot to match the Forepaw-2 / catcursor.space look.
 
 #include <windows.h>
 
@@ -16,6 +18,10 @@
 #include <cstring>
 
 namespace fp {
+
+// CursorDotColor values (shared with App and the status API).
+constexpr int kCursorDotBlack = 0;
+constexpr int kCursorDotOrange = 1;
 
 inline bool RestoreCursorScheme() { return SystemParametersInfoW(SPI_SETCURSORS, 0, nullptr, 0) != FALSE; }
 
@@ -40,8 +46,9 @@ class PointerDot {
 
   bool Init() {
     if (inited_) return true;
-    dot_ = MakeCursor(false);
-    blank_ = MakeCursor(true);
+    dot_ = MakeCursor(false, kCursorDotBlack);
+    blank_ = MakeCursor(true, kCursorDotBlack);
+    color_ = kCursorDotBlack;
     SECURITY_ATTRIBUTES sa{sizeof(sa), nullptr, TRUE};
     active_ = CreateEventW(&sa, TRUE, FALSE, nullptr);
     HANDLE parent = OpenProcess(SYNCHRONIZE, TRUE, GetCurrentProcessId());
@@ -69,8 +76,9 @@ class PointerDot {
     return true;
   }
 
-  // target: 0 = restore the user's cursor scheme, 1 = black dot, 2 = blank (while dragging)
-  bool Set(int target) {
+  // target: 0 = restore the user's cursor scheme, 1 = dot, 2 = blank (while dragging)
+  // color:  kCursorDotBlack (black cat) or kCursorDotOrange (orange tabby)
+  bool Set(int target, int color = kCursorDotBlack) {
     if (!inited_) return false;
     if (target == 0) {
       if (mode_ == 0) return true;
@@ -80,6 +88,16 @@ class PointerDot {
         return true;
       }
       return false;
+    }
+    color = color == kCursorDotOrange ? kCursorDotOrange : kCursorDotBlack;
+    if (target == 1 && color != color_) {
+      // Recolour the dot (rebuild the HICON/HCURSOR; SetSystemCursor copies below).
+      HCURSOR fresh = MakeCursor(false, color);
+      if (fresh) {
+        if (dot_) DestroyCursor(dot_);
+        dot_ = fresh;
+        color_ = color;
+      }
     }
     SetEvent(active_);
     mode_ = target;
@@ -112,31 +130,53 @@ class PointerDot {
     active_ = nullptr;
     inited_ = false;
     mode_ = 0;
+    color_ = -1;
   }
 
   bool initialized() const { return inited_; }
   bool replaced() const { return mode_ != 0; }
   int mode() const { return mode_; }
+  int color() const { return color_; }  // palette of the current dot_ icon
   HANDLE guardHandle() const { return guard_; }  // signaled when the restore guard exits
 
  private:
-  // Builds the 32bpp premultiplied cursor bitmap (black core + white ring + faint
-  // white halo, all scaled to the current system cursor size).
-  static HCURSOR MakeCursor(bool hidden) {
+  struct DotPalette {
+    double coreR, coreG, coreB;   // inner body of the dot
+    double edgeR, edgeG, edgeB;   // rim (blended towards the centre)
+    double haloR, haloG, haloB, haloAlpha;  // soft glow on dark backgrounds
+  };
+
+  static DotPalette PaletteFor(int color) {
+    if (color == kCursorDotOrange) {
+      // Warm tangerine core (#FF7A1A) with a deeper orange rim (#D95A0A) so it
+      // stays readable on both white and dark windows, plus a warm halo.
+      return {255.0 / 255.0, 122.0 / 255.0, 26.0 / 255.0,
+              217.0 / 255.0, 90.0 / 255.0, 10.0 / 255.0,
+              1.0, 178.0 / 255.0, 98.0 / 255.0, 0.24};
+    }
+    // Classic black dot (#0C0C0E) with a faint white halo.
+    return {12.0 / 255.0, 12.0 / 255.0, 14.0 / 255.0,
+            12.0 / 255.0, 12.0 / 255.0, 14.0 / 255.0,
+            1.0, 1.0, 1.0, 0.16};
+  }
+
+  // Builds the 32bpp premultiplied cursor bitmap (core + rim + white ring +
+  // faint halo, all scaled to the current system cursor size).
+  static HCURSOR MakeCursor(bool hidden, int color) {
     const int n = GetSystemMetrics(SM_CXCURSOR);
     if (n < 16 || n > 256) return nullptr;
     BITMAPINFO bi{};
     bi.bmiHeader = {sizeof(BITMAPINFOHEADER), n, -n, 1, 32, BI_RGB, 0, 0, 0, 0, 0};
     void* data = nullptr;
-    HBITMAP color = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &data, nullptr, 0);
-    if (!color || !data) {
-      if (color) DeleteObject(color);
+    HBITMAP colorBmp = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &data, nullptr, 0);
+    if (!colorBmp || !data) {
+      if (colorBmp) DeleteObject(colorBmp);
       return nullptr;
     }
     std::memset(data, 0, static_cast<size_t>(n) * n * 4u);
     HBITMAP mask = CreateBitmap(n, n, 1, 1, nullptr);
     if (!mask) {
-      DeleteObject(color);
+      DeleteObject(colorBmp);
       return nullptr;
     }
     HDC dc = CreateCompatibleDC(nullptr);
@@ -149,6 +189,7 @@ class PointerDot {
     if (!hidden) {
       auto clamp01 = [](double v) { return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v); };
       const double k = 32.0 / n;  // design units: 32 px at 96 DPI
+      const DotPalette pal = PaletteFor(color);
       DWORD* px = static_cast<DWORD*>(data);
       for (int y = 0; y < n; ++y) {
         for (int x = 0; x < n; ++x) {
@@ -156,18 +197,23 @@ class PointerDot {
           const double dy = (y - n / 2.0) * k;
           const double r = std::hypot(dx, dy);
           if (r > 12.0) continue;  // far outside: fully transparent, zero alpha
-          const double aCore = clamp01(4.6 - r + 0.5);          // solid black core
+          const double aCore = clamp01(4.6 - r + 0.5);          // solid core
           const double aRing = 0.95 * clamp01(6.6 - r + 0.5);   // white separating ring
-          const double aHalo = 0.16 * clamp01((11.0 - r) / 1.5);  // faint halo on dark windows
+          const double aHalo = pal.haloAlpha * clamp01((11.0 - r) / 1.5);  // faint halo on dark windows
           // Composite back-to-front in premultiplied float: halo -> ring -> core.
-          double pr = aHalo, pg = aHalo, pb = aHalo, pa = aHalo;
-          pr = aRing + pr * (1 - aRing);
-          pg = aRing + pg * (1 - aRing);
-          pb = aRing + pb * (1 - aRing);
+          double pr = pal.haloR * aHalo, pg = pal.haloG * aHalo, pb = pal.haloB * aHalo, pa = aHalo;
+          pr = 1.0 * aRing + pr * (1 - aRing);
+          pg = 1.0 * aRing + pg * (1 - aRing);
+          pb = 1.0 * aRing + pb * (1 - aRing);
           pa = aRing + pa * (1 - aRing);
-          pr = (12.0 / 255.0) * aCore + pr * (1 - aCore);
-          pg = (12.0 / 255.0) * aCore + pg * (1 - aCore);
-          pb = (14.0 / 255.0) * aCore + pb * (1 - aCore);
+          // Core body: blend rim colour near the edge into the core colour.
+          const double inner = clamp01((4.5 - r) / 1.3);
+          const double cr = pal.edgeR + (pal.coreR - pal.edgeR) * inner;
+          const double cg = pal.edgeG + (pal.coreG - pal.edgeG) * inner;
+          const double cb = pal.edgeB + (pal.coreB - pal.edgeB) * inner;
+          pr = cr * aCore + pr * (1 - aCore);
+          pg = cg * aCore + pg * (1 - aCore);
+          pb = cb * aCore + pb * (1 - aCore);
           pa = aCore + pa * (1 - aCore);
           const DWORD A = static_cast<DWORD>(clamp01(pa) * 255.0 + 0.5);
           const DWORD R = static_cast<DWORD>(clamp01(pr) * 255.0 + 0.5);
@@ -177,9 +223,9 @@ class PointerDot {
         }
       }
     }
-    ICONINFO icon{FALSE, static_cast<DWORD>(n / 2), static_cast<DWORD>(n / 2), mask, color};
+    ICONINFO icon{FALSE, static_cast<DWORD>(n / 2), static_cast<DWORD>(n / 2), mask, colorBmp};
     HCURSOR c = CreateIconIndirect(&icon);
-    DeleteObject(color);
+    DeleteObject(colorBmp);
     DeleteObject(mask);
     return c;
   }
@@ -188,6 +234,7 @@ class PointerDot {
   HANDLE active_ = nullptr, guard_ = nullptr;
   HCURSOR dot_ = nullptr, blank_ = nullptr;
   int mode_ = 0;
+  int color_ = -1;
 };
 
 }  // namespace fp

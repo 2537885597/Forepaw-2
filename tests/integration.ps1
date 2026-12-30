@@ -75,6 +75,15 @@ try {
   Check ($r.Status -eq 200 -and $r.Json.ok -eq $true) "/v1/status ok"
   Check ($r.Json.name -eq "Forepaw-2" -and $r.Json.version -eq "1.0.0") "status name/version"
   Check ($r.Json.coat -eq "black" -and $r.Json.coatName -match "黑") "default coat black (黑英短)"
+  Check ($r.Json.cursorColor -eq "black") "default cursor dot colour is black"
+  # Default sound files generated at startup: real purr recording embedded as RCDATA 104,
+  # soft double paw-pat click (bell.wav), synthesized mew.
+  $purrWav = Get-Item -LiteralPath (Join-Path $tmp "sounds\purr.wav") -ErrorAction SilentlyContinue
+  $bellWav = Get-Item -LiteralPath (Join-Path $tmp "sounds\bell.wav") -ErrorAction SilentlyContinue
+  $meowWav = Get-Item -LiteralPath (Join-Path $tmp "sounds\meow.wav") -ErrorAction SilentlyContinue
+  Check ($purrWav -and $purrWav.Length -gt 90000) "default purr.wav is the embedded real purr recording ($($purrWav.Length) bytes)"
+  Check ($bellWav -and $bellWav.Length -gt 8000 -and $bellWav.Length -lt 16000) "default bell.wav is the short soft pat-pat ($($bellWav.Length) bytes)"
+  Check ($meowWav -and $meowWav.Length -gt 15000) "default meow.wav generated ($($meowWav.Length) bytes)"
   Check ($r.Json.cursorEnabled -eq $false -and $r.Json.cursorReplaced -eq $false) "--no-pointer/--headless keeps cursor untouched"
   Check ($r.Json.api -match "127\.0\.0\.1:$port" -and $r.Json.mcp -match "--mcp") "status advertises api & mcp"
   Check ($r.Json.config.coat -eq "black" -and $r.Json.config.size -eq "m" -and $r.Json.config.replaceCursor -eq $true) "default config values"
@@ -146,6 +155,7 @@ try {
   Check ($r.Status -eq 200 -and $r.Json.coat -eq "orange" -and $r.Json.coatName -match "橘") "/v1/coats/select orange"
   $s = (Api GET $port "/v1/status").Json
   Check ($s.coat -eq "orange" -and $s.config.coat -eq "orange") "status reflects orange coat"
+  Check ($s.cursorColor -eq "orange") "orange coat turns the cursor dot orange"
   $r = Api POST $port "/v1/coats/select" '{"id":"nope"}'
   Check ($r.Status -eq 400 -and $r.Json.error -match "unknown coat") "unknown coat rejected"
 
@@ -166,6 +176,8 @@ try {
   Check ($r.Status -eq 400 -and $r.Json.error -match "unknown config key") "unknown config key rejected"
   $r = Api POST $port "/v1/config" '{"coat":"black","size":"m","sounds":false,"sleepAfterSec":8}'
   Check ($r.Status -eq 200 -and $r.Json.config.coat -eq "black" -and $r.Json.config.size -eq "m") "config can switch coat too"
+  $s = (Api GET $port "/v1/status").Json
+  Check ($s.cursorColor -eq "black") "switching back to black coat restores the black cursor dot"
   $saved = Get-Content -LiteralPath (Join-Path $tmp "config.json") -Raw | ConvertFrom-Json
   Check ($saved.coat -eq "black" -and $saved.size -eq "m" -and $saved.sleepAfterSec -eq 8) "config persisted to disk"
   $r = Api POST $port "/v1/config" '{"replaceCursor":false}'
@@ -239,6 +251,7 @@ try {
   Check ($r.Json.result.isError -eq $false -and $r.Json.result.structuredContent.bubble -eq "来自 MCP 的问候") "MCP tools/call forepaw2_say"
   $s = (Api GET $port "/v1/status").Json
   Check ($s.coat -eq "orange" -and $s.size -eq "l") "MCP calls reached the running app"
+  Check ($s.cursorColor -eq "orange") "MCP coat change also recolours the cursor dot"
   $r = Api POST $port "/mcp" '{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"forepaw2_nope","arguments":{}}}'
   Check ($r.Json.error.code -eq -32602) "MCP unknown tool -> JSON-RPC error -32602"
   $r = Api POST $port "/mcp" '{"jsonrpc":"2.0","method":"notifications/initialized"}'
