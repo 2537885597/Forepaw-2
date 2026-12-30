@@ -1,11 +1,11 @@
 ---
 name: forepaw-2
-description: Control Forepaw-2 (前前), the open-source desktop cat cursor on Windows — the system cursor is a black dot (the real pointer) and a chubby black British Shorthair (or orange tabby) chases it. Make it sit, walk, run, swat, drag a yarn ball, roll, sleep, get petted, meow, purr, spin, say a short line, switch coat (black / orange), or mirror an AI companion state (thinking / working / done / error). Use when the user mentions 猫猫鼠标, 黑色光点, Forepaw-2, 前前, asks you to "let the cat say/do something", wants a visible desktop companion for an AI agent, or wants a fun status indicator while you work.
+description: Control Forepaw-2 (前前), the open-source desktop cat cursor on Windows — the system cursor is a soft glowing dot (the real pointer; black for the black cat, orange for the orange tabby) and a chubby black British Shorthair (or orange tabby) chases it. Make it sit, walk, run, swat, drag a yarn ball, roll, sleep, get petted, meow, purr, spin, say a short line, switch coat (black / orange, the dot recolours too), or mirror an AI companion state (thinking / working / done / error). Use when the user mentions 猫猫鼠标, 光点, 黑色光点, 橘色光标, Forepaw-2, 前前, asks you to "let the cat say/do something", wants a visible desktop companion for an AI agent, or wants a fun status indicator while you work.
 ---
 
 # Forepaw-2 — 桌面猫猫鼠标（前前）
 
-Forepaw-2 是一只住在 Windows 桌面上的 Q 版猫猫（默认是黑英短「前前」，也可以换成橘猫）。系统光标本身是一枚**黑色光点**（真实点击位置），大猫追着光点跑：点击时挥爪、拖动时推毛线球、滚轮时翻滚、快速甩动会转晕、静置时坐下打盹。除了陪玩，它还是一个**可被 AI 驱动的桌面伴侣**：你可以让它说一句话、做个动作，或者用它来可视化你正在思考 / 工作 / 完成 / 出错。
+Forepaw-2 是一只住在 Windows 桌面上的 Q 版猫猫（默认是黑英短「前前」，也可以换成橘猫）。系统光标本身是一枚**猫猫光点**（真实点击位置；黑猫时是黑色光点，橘猫时是橘色光点），大猫追着光点跑：点击时挥爪（柔和的「啪·啪」轻拍音）、拖动时推毛线球、滚轮时翻滚、快速甩动会转晕、静置时坐下打盹。除了陪玩，它还是一个**可被 AI 驱动的桌面伴侣**：你可以让它说一句话、做个动作，或者用它来可视化你正在思考 / 工作 / 完成 / 出错。
 
 ## 何时使用
 
@@ -36,11 +36,11 @@ curl.exe -s -H "X-Forepaw2-Client: 1" http://127.0.0.1:27601/v1/status
 
 | 工具 | 参数 | 效果 |
 | --- | --- | --- |
-| `forepaw2_status` | 无 | 返回运行状态：当前动作 `anim`、伴侣状态 `companion`、当前气泡 `bubble`、毛色 `coat`、大小 `size`、端口、是否已替换系统光标等 |
+| `forepaw2_status` | 无 | 返回运行状态：当前动作 `anim`、伴侣状态 `companion`、当前气泡 `bubble`、毛色 `coat`、大小 `size`、端口、是否已替换系统光标、当前光标光点颜色 `cursorColor`（`black` / `orange`）等 |
 | `forepaw2_action` | `action`：`sit` `walk` `run` `swat` `drag` `roll` `sleep` `pet` `meow` `stretch` `purr` `spin`；可选 `duration`（秒，0 或省略 = 默认/持续） | 让猫猫做指定动作。`sit/walk/run/drag/sleep/stretch` 会持续到 `duration`（省略或 0 则一直保持到下一次动作/交互），`swat/roll/pet/meow/purr/spin` 是短动画 |
 | `forepaw2_say` | `text`（≤160 字节，建议 ≤40 汉字）；可选 `duration`（秒，默认 3，范围 0.8–14） | 在猫猫头顶冒出对话气泡说一句话（UTF-8 超长会安全截断） |
 | `forepaw2_companion` | `state`：`idle` `thinking` `working` `done` `error`；可选 `text` | 同步 AI 伴侣状态：`thinking` 坐下抬头思考，`working` 原地快步走，`done` 开心转圈呼噜，`error` 委屈趴下，`idle` 清除状态并恢复自由活动。**状态会持续保持，结束任务后记得发 `idle`** |
-| `forepaw2_coat` | `id`：`black`（黑英短·前前）或 `orange`（橘猫） | 切换毛色（会保存到配置） |
+| `forepaw2_coat` | `id`：`black`（黑英短·前前）或 `orange`（橘猫） | 切换毛色（会保存到配置）；系统光标光点同步变色：黑猫黑色光点 / 橘猫橘色光点 |
 | `forepaw2_coats` | 无 | 列出可用毛色（含 `active` 标记） |
 | `forepaw2_config` | 任意组合：`coat`(`black`/`orange`)、`size`(`s`/`m`/`l`/`xl`)、`sounds`、`replaceCursor`、`fullscreenRestore`、`autostart`、`pluginsEnabled`、`allowPluginScripts`、`sleepAfterSec`(3–600) | 修改并保存配置（会写回 `config.json`）；返回最新配置 |
 | `forepaw2_pause` | `paused`：`true` / `false` | 暂停跟随（猫隐藏、系统光标恢复默认）/ 恢复 |
@@ -62,7 +62,7 @@ curl.exe -s -H "X-Forepaw2-Client: 1" http://127.0.0.1:27601/v1/status
 - 用户说“庆祝一下”：`forepaw2_action {"action":"roll"}` + `forepaw2_say {"text":"转个圈圈庆祝！"}`
 - 用户说“去睡吧”：`forepaw2_action {"action":"sleep","duration":20}`
 - 用户说“摸摸头 / 辛苦了”：`forepaw2_action {"action":"pet"}`（转圈呼噜 + “呼噜呼噜～”）
-- 换毛色：“换一只橘猫” → `forepaw2_coat {"id":"orange"}`；“换回黑猫” → `forepaw2_coat {"id":"black"}`
+- 换毛色：“换一只橘猫” → `forepaw2_coat {"id":"orange"}`（光标光点同时变成橘色）；“换回黑猫” → `forepaw2_coat {"id":"black"}`（光点变回黑色）
 - 调整：“把猫调大一点” → `forepaw2_config {"size":"l"}`；“太吵了” → `forepaw2_config {"sounds":false}`；“让它别换光标” → `forepaw2_config {"replaceCursor":false}`
 
 ## HTTP API 速查（MCP 不可用时）
@@ -96,7 +96,7 @@ curl.exe -s -H "X-Forepaw2-Client: 1" -d '{"jsonrpc":"2.0","id":1,"method":"tool
 ## 扩展（当用户想自定义时）
 
 - **插件**：在 `%LOCALAPPDATA%\Forepaw-2\plugins\<id>\plugin.json` 写事件规则（`on`: `click` `swat` `drag.start` `drag.end` `roll` `pet` `meow` `sleep` `wake` `action` `say` `companion.thinking` `companion.working` `companion.done` `companion.error` `companion.idle` `coat.changed`），触发 `say` / `action` / `sound`，还可选回环 `webhook`（仅 `http://127.0.0.1:<port>/...`）。示例见 `examples\plugins\focus-buddy\plugin.json`；改完后 `POST /v1/plugins/reload` 或托盘菜单「重新加载插件」生效，`forepaw2_config {"pluginsEnabled":true}` 可重新启用插件。
-- **音效**：`meow` / `purr` / `bell` 三种内置合成音效，需 `sounds: true` 才会发声。
+- **音效**：`meow`（轻软合成喵叫）/ `purr`（真实小猫呼噜录音，内嵌资源）/ `bell`（柔和「啪·啪」双拍轻拍音，文件名沿用历史兼容），需 `sounds: true` 才会发声。
 
 ## 注意事项
 

@@ -6,6 +6,10 @@ Portions of the artwork and animation rig (resources/cat.js, resources/yarn.js
 and frames baked from them) originate from SpaceX-Vision/CatCursor:
 Copyright (c) 2026 CatCursor contributors (MIT License, https://github.com/SpaceX-Vision/CatCursor)
 
+The purr recording (resources/sounds/purr.wav, trimmed and resampled from
+src/assets/audio/purr.mp3) originates from qianyiai/KuroCat:
+Copyright (c) 2026 KuroCat Contributors (MIT License, https://github.com/qianyiai/KuroCat)
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights

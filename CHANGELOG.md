@@ -2,6 +2,27 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### 新增（Added）
+
+- **橘猫配橘色光标**：`PointerDot` 支持按毛色切换调色板——黑猫保持黑色光点（`#0C0C0E` 黑核 + 白环 + 淡白晕），橘猫切换为橘色光点（`#FF7A1A` 橘核、边缘 `#D95A0A` 深橘描边 + 白环 + 暖橘色晕圈 `#FFB262`）；切换毛色（托盘菜单 / `/v1/coats/select` / `forepaw2_coat` / `/v1/config`）后立即重建光标图标并重新应用。`/v1/status` 新增 `cursorColor` 字段（`"black"` / `"orange"`）。
+- **真实小猫呼噜录音**：新增 `resources/sounds/purr.wav`（取自 [qianyiai/KuroCat](https://github.com/qianyiai/KuroCat) `src/assets/audio/purr.mp3` 3.30–6.50 s，45 Hz 高通去低频、16 kHz 单声道、70 ms 淡入淡出、RMS 归一），内嵌为 `RCDATA 104`，首次启动写入数据目录 `sounds\purr.wav`；单元测试二进制等无资源场景自动退回合成呼噜。
+- `docs`：README / API / 安全 / 插件 / 美术管线 / Skill 文档同步说明双色光点与音效来源。
+
+### 变更（Changed）
+
+- **点击音效重做**：`bell.wav` 从 2093 / 3136 / 4186 Hz 衰减正弦的刺耳「叮叮叮」改为 0.27 s 的柔和「啪·啪」双拍（软垫低频 thump + 带限噪声 puff，4.2 kHz 一阶低通收尾，峰值 0.58）；文件名与 `sound: "bell"` 插件 API 保留兼容。
+- **喵叫更柔和**：`meow.wav` 改为共振峰合成的轻软喵声（0.58 s，基频 545→975→545 Hz，双 SVF 共振峰，少量鼻音与呼吸噪声，峰值 0.48）。
+- **旧默认音效自动迁移**：`EnsureDefaultSounds` 按 v1.0.0 自动生成文件的字节数（meow 22976 / purr 46348 / bell 27386，±16 字节）识别旧默认文件并在升级后自动替换为新音效；用户自定义的 wav 不会被覆盖。
+- README「这是什么」段落移除“本项目与 QianCursor 无关，是重新命名的独立开源仓库。”一句；光标相关文案统一表述为“猫猫光点（黑猫黑色 / 橘猫橘色）”；致谢与 LICENSE 增补 KuroCat 呼噜录音来源（MIT，Copyright (c) 2026 KuroCat Contributors）。
+- 托盘菜单文案改为「系统光标改为猫猫光点（随毛色黑/橘）」，`/v1/status` 的 `tagline` 改为“开源猫猫鼠标 · 追着光点跑”。
+
+### 测试（Tests）
+
+- `tests/test_core.cpp`：新增 `bell.wav` 时长 / 峰值 / 过零率（柔和低中频双拍）、旧默认音效迁移与自定义文件保留断言。
+- `tests/integration.ps1`：新增默认 `cursorColor = black`、默认音效文件尺寸（真实呼噜 > 90 KB、轻拍 8–16 KB、喵叫 > 15 KB）、切橘猫 / 切回黑猫 / MCP 切毛色后的 `cursorColor` 联动断言。
+
 ## [1.0.0] — 2026-12-27
 
 Forepaw-2 首个正式版本：以 [SpaceX-Vision/CatCursor](https://github.com/SpaceX-Vision/CatCursor) 为美术与动画起点二次开发，面向 Windows 10/11 x64 的开源猫猫鼠标，附带完整 AI 生态（HTTP API / MCP / Skill / 插件）。

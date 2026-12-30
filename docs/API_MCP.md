@@ -44,7 +44,7 @@ Forepaw-2 运行时会在 `http://127.0.0.1:<port>` 提供本地接口，默认�
 ```json
 {
   "ok": true, "name": "Forepaw-2", "version": "1.0.0",
-  "tagline": "开源猫猫鼠标 · 追着黑色光点跑",
+  "tagline": "开源猫猫鼠标 · 追着光点跑",
   "paused": false,
   "x": 739.0, "y": 446.0,              // 猫猫锚点（屏幕物理像素）
   "anim": "sit",                       // 当前视觉动作：idle/walk/run/sit/lieDown/sleep/wake/stretch/drag/swat/roll/pet/meow/purr/spin
@@ -56,7 +56,8 @@ Forepaw-2 运行时会在 `http://127.0.0.1:<port>` 提供本地接口，默认�
   "sleepAfterSec": 4,
   "cursorEnabled": true,               // 配置开启且未禁用光标（--no-pointer / --headless 时为 false）
   "cursorReplaced": true,              // 系统光标此刻是否已被替换
-  "cursorMode": 1,                     // 0=系统默认，1=黑色光点，2=拖动时隐藏光标
+  "cursorMode": 1,                     // 0=系统默认，1=猫猫光点（颜色见 cursorColor），2=拖动时隐藏光标
+  "cursorColor": "black",              // 光点颜色，随毛色联动：黑猫 "black"（黑色光点）/ 橘猫 "orange"（橘色光点）
   "fullscreen": false, "fps": 60.0,
   "dataDir": "C:\\Users\\me\\AppData\\Local\\Forepaw-2",
   "port": 27601,
@@ -74,13 +75,13 @@ Forepaw-2 运行时会在 `http://127.0.0.1:<port>` 提供本地接口，默认�
 | `/v1/action` | `{"action":"roll"}`，可选 `"duration": 秒`（夹在 0–600） | 动作或控制指令，见下表 |
 | `/v1/say` | `{"text":"你好呀","duration":3}` | 气泡说话；`text` 去除空白后不能为空，按 UTF-8 安全截断到 160 字节；`duration` 默认 3，夹在 0.8–14 |
 | `/v1/companion` | `{"state":"thinking","text":"可选气泡"}` | AI 伴侣状态：`idle` / `thinking` / `working` / `done` / `error`；`text` 可选 |
-| `/v1/coats/select` | `{"id":"orange"}` | 切换毛色并保存到 `config.json`；未知 id 返回 400 `unknown coat: ... (try black or orange)` |
+| `/v1/coats/select` | `{"id":"orange"}` | 切换毛色并保存到 `config.json`；系统光标光点同步变色（`black` → 黑色光点，`orange` → 橘色光点）；未知 id 返回 400 `unknown coat: ... (try black or orange)` |
 | `/v1/config` | 任意部分字段，见下 | 修改并**持久化**配置；全部验证通过后才应用，返回 `{"ok":true,"config":{...}}` |
 | `/v1/plugins/reload` | `{}`（可省略） | 重新扫描 `plugins/`，返回插件列表（同 `GET /v1/plugins`），并记录 `plugins.reloaded` 事件 |
 | `/v1/reload` | `{}` | 重新加载插件并返回最新状态 |
 | `/v1/pause` | 忽略请求体 | 暂停跟随：猫隐藏、恢复系统光标 |
 | `/v1/resume` | 忽略请求体 | 恢复跟随 |
-| `/v1/pet` | `{}`（可省略） | 摸头：转圈呼噜 2.2 s + 气泡「呼噜呼噜～」+ 呼噜声（若开启音效） |
+| `/v1/pet` | `{}`（可省略） | 摸头：转圈呼噜 2.2 s + 气泡「呼噜呼噜～」+ 真实小猫呼噜声（若开启音效） |
 | `/mcp` | JSON-RPC 2.0 | 见下文 MCP 章节（必须 POST，否则 405） |
 
 `/v1/action` 的 `action` 取值：
@@ -111,7 +112,7 @@ Forepaw-2 运行时会在 `http://127.0.0.1:<port>` 提供本地接口，默认�
 
 | 字段 | 类型 | 约束 / 默认 |
 | --- | --- | --- |
-| `coat` | string | `black` \| `orange`（默认 `black`）；错误：`coat must be black or orange` |
+| `coat` | string | `black` \| `orange`（默认 `black`）；切换后系统光标光点同步变色；错误：`coat must be black or orange` |
 | `size` | string | `s` \| `m` \| `l` \| `xl`（默认 `m`；像素 55 / 78 / 116 / 150）；错误：`size must be s, m, l or xl` |
 | `sounds` | bool | 默认 `false`；非布尔值 → `sounds must be boolean` |
 | `replaceCursor` | bool | 默认 `true`；改 `false` 会立刻恢复系统光标 |
@@ -182,7 +183,7 @@ Forepaw-2 运行时会在 `http://127.0.0.1:<port>` 提供本地接口，默认�
 | `forepaw2_action` | **`action`**：`sit` `walk` `run` `swat` `drag` `roll` `sleep` `pet` `meow` `stretch` `purr` `spin`；可选 `duration`（number ≥ 0） | `action` |
 | `forepaw2_say` | **`text`**（string，最多约 160 字节）；可选 `duration`（0.8–14） | `say` |
 | `forepaw2_companion` | **`state`**：`idle` `thinking` `working` `done` `error`；可选 `text` | `companion` |
-| `forepaw2_coat` | **`id`**：`black` \| `orange` | `coat`（同 `/v1/coats/select`） |
+| `forepaw2_coat` | **`id`**：`black` \| `orange` | `coat`（同 `/v1/coats/select`；光点颜色同步变色） |
 | `forepaw2_coats` | 无 | `coats` |
 | `forepaw2_config` | 任意组合：`coat`、`size`、`sounds`、`replaceCursor`、`fullscreenRestore`、`autostart`、`pluginsEnabled`、`allowPluginScripts`、`sleepAfterSec` | `config.set`（同 `POST /v1/config`，会持久化） |
 | `forepaw2_pause` | **`paused`**（boolean） | `paused=true` → `pause`，否则 `resume` |

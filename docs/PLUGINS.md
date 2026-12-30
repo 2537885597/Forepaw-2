@@ -41,7 +41,7 @@ Forepaw-2 的插件是**声明式**的：一个文件夹 + 一个 `plugin.json`�
 | `saySec` | number | 气泡显示秒数（> 0 才生效，缺省用 3.0 秒） |
 | `action` | string | 触发一个动作：`sit` `walk` `run` `swat` `drag` `roll` `sleep` `pet` `meow` `stretch` `purr` `spin`。**`pause` / `resume` / `quit` 等控制指令不允许**，会被清除；未知动作会被忽略（不会崩溃） |
 | `actionSec` | number | 动作持续秒数（0/缺省 = 默认时长） |
-| `sound` | string | `meow` / `purr` / `bell` 之一（仅在设置开启 `sounds` 时发声） |
+| `sound` | string | `meow` / `purr` / `bell` 之一（仅在设置开启 `sounds` 时发声）：`meow` 轻软合成喵叫、`purr` 真实小猫呼噜录音、`bell` 柔和「啪·啪」双拍轻拍音（文件名沿用历史兼容） |
 
 规则必须至少保留一个效果（`say` / `action` / `sound`），否则整条被丢弃。一条规则可以同时有多个效果。
 

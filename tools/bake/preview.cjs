@@ -1,8 +1,9 @@
 /* Forepaw-2 README preview composer.
  *
  * Reads dist/frames/frames.bin + clips.h (produced by bake.cjs) and composes a
- * showcase image (assets/preview.png) from real baked frames, a drawn black
- * pointer dot and a soft cream background in the catcursor.space spirit.
+ * showcase image (assets/preview.png) from real baked frames, drawn pointer
+ * dots (black for the black cat, orange for the orange tabby) and a soft cream
+ * background in the catcursor.space spirit.
  *
  * Run from tools/bake after `node bake.cjs`:
  *   node preview.cjs
@@ -64,52 +65,65 @@ const background = `
 
   <!-- title -->
   <text x="88" y="122" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="92" font-weight="800" fill="#1D1917" letter-spacing="-1">Forepaw-2</text>
-  <text x="92" y="178" font-family="Microsoft YaHei, Segoe UI, sans-serif" font-size="31" fill="#6A5A4E">开源猫猫鼠标 · 黑英短「前前」追着黑色光点跑</text>
+  <text x="92" y="178" font-family="Microsoft YaHei, Segoe UI, sans-serif" font-size="31" fill="#6A5A4E">开源猫猫鼠标 · 黑英短「前前」/ 橘猫追着光点跑（光标随毛色黑 / 橘）</text>
 
   <!-- chips -->
   <g font-family="Microsoft YaHei, Segoe UI, sans-serif" font-size="23" fill="#3F342C">
-    <rect x="92" y="212" width="328" height="46" rx="23" fill="#FFFFFF" stroke="#E1D0BD"/>
-    <circle cx="122" cy="235" r="9" fill="#0C0C0E"/>
-    <circle cx="122" cy="235" r="12.5" fill="none" stroke="#FFFFFF" stroke-width="3.5"/>
-    <text x="146" y="243">黑色光点 = 真实点击位置</text>
+    <rect x="92" y="212" width="456" height="46" rx="23" fill="#FFFFFF" stroke="#E1D0BD"/>
+    <circle cx="116" cy="235" r="11.5" fill="none" stroke="#FFFFFF" stroke-width="3.5"/>
+    <circle cx="116" cy="235" r="8.5" fill="#0C0C0E"/>
+    <circle cx="136" cy="235" r="11.5" fill="none" stroke="#FFFFFF" stroke-width="3.5"/>
+    <circle cx="136" cy="235" r="8.5" fill="#FF7A1A" stroke="#D95A0A" stroke-width="1.5"/>
+    <text x="158" y="243">黑猫黑点 · 橘猫橘点 = 真实点击位置</text>
 
-    <rect x="438" y="212" width="266" height="46" rx="23" fill="#FFFFFF" stroke="#E1D0BD"/>
-    <text x="465" y="243">黑猫 / 橘猫 · 4 档大小</text>
+    <rect x="564" y="212" width="266" height="46" rx="23" fill="#FFFFFF" stroke="#E1D0BD"/>
+    <text x="591" y="243">黑猫 / 橘猫 · 4 档大小</text>
 
-    <rect x="722" y="212" width="330" height="46" rx="23" fill="#FFFFFF" stroke="#E1D0BD"/>
-    <text x="749" y="243">API / MCP / Skill / 插件生态</text>
+    <rect x="846" y="212" width="330" height="46" rx="23" fill="#FFFFFF" stroke="#E1D0BD"/>
+    <text x="873" y="243">API / MCP / Skill / 插件生态</text>
 
-    <rect x="1070" y="212" width="232" height="46" rx="23" fill="#FFFFFF" stroke="#E1D0BD"/>
-    <text x="1097" y="243">Windows 10 / 11 x64</text>
+    <rect x="1192" y="212" width="232" height="46" rx="23" fill="#FFFFFF" stroke="#E1D0BD"/>
+    <text x="1219" y="243">Windows 10 / 11 x64</text>
   </g>
 
   <!-- labels -->
   <g font-family="Microsoft YaHei, Segoe UI, sans-serif" font-size="21" fill="#8B7765" text-anchor="middle">
-    <text x="222" y="776">橘猫</text>
-    <text x="470" y="776">黑英短 · 前前</text>
+    <text x="230" y="776">橘猫</text>
+    <text x="620" y="776">黑英短 · 前前</text>
     <text x="1150" y="776">摸头 / 打盹 / 呼噜</text>
     <text x="1390" y="776">橘猫坐下</text>
   </g>
 
   <!-- ground shadows -->
-  <ellipse cx="222" cy="716" rx="98" ry="15" fill="#3B2C20" opacity="0.10"/>
-  <ellipse cx="470" cy="716" rx="102" ry="15" fill="#3B2C20" opacity="0.10"/>
+  <ellipse cx="215" cy="716" rx="98" ry="15" fill="#3B2C20" opacity="0.10"/>
+  <ellipse cx="620" cy="716" rx="102" ry="15" fill="#3B2C20" opacity="0.10"/>
   <ellipse cx="1120" cy="732" rx="142" ry="17" fill="#3B2C20" opacity="0.10"/>
   <ellipse cx="1388" cy="712" rx="118" ry="15" fill="#3B2C20" opacity="0.10"/>
-  <ellipse cx="820" cy="700" rx="62" ry="11" fill="#3B2C20" opacity="0.10"/>
+  <ellipse cx="910" cy="700" rx="62" ry="11" fill="#3B2C20" opacity="0.10"/>
+
+  <!-- orange pointer dot (for the orange tabby) with warm halo, ring and click ripples -->
+  <g>
+    <circle cx="412" cy="610" r="58" fill="#FF9A4A" fill-opacity="0.10"/>
+    <circle cx="412" cy="610" r="40" fill="#FF9A4A" fill-opacity="0.14"/>
+    <circle cx="412" cy="610" r="22" fill="#FFE8D2" fill-opacity="0.65"/>
+    <circle cx="412" cy="610" r="17" fill="#FFFFFF"/>
+    <circle cx="412" cy="610" r="12" fill="#FF7A1A" stroke="#D95A0A" stroke-width="2"/>
+  </g>
+  <text x="412" y="690" font-family="Microsoft YaHei, Segoe UI, sans-serif" font-size="19" fill="#8B7765" text-anchor="middle">橘色光标</text>
 
   <!-- black pointer dot with halo, ring and click ripples -->
   <g>
-    <circle cx="640" cy="548" r="66" fill="none" stroke="#1D1917" stroke-opacity="0.08" stroke-width="3"/>
-    <circle cx="640" cy="548" r="46" fill="none" stroke="#1D1917" stroke-opacity="0.14" stroke-width="3"/>
-    <circle cx="640" cy="548" r="25" fill="#FFFFFF" fill-opacity="0.55"/>
-    <circle cx="640" cy="548" r="19" fill="#FFFFFF"/>
-    <circle cx="640" cy="548" r="13.5" fill="#0C0C0E"/>
+    <circle cx="790" cy="548" r="66" fill="none" stroke="#1D1917" stroke-opacity="0.08" stroke-width="3"/>
+    <circle cx="790" cy="548" r="46" fill="none" stroke="#1D1917" stroke-opacity="0.14" stroke-width="3"/>
+    <circle cx="790" cy="548" r="25" fill="#FFFFFF" fill-opacity="0.55"/>
+    <circle cx="790" cy="548" r="19" fill="#FFFFFF"/>
+    <circle cx="790" cy="548" r="13.5" fill="#0C0C0E"/>
   </g>
-  <text x="640" y="630" font-family="Microsoft YaHei, Segoe UI, sans-serif" font-size="21" fill="#8B7765" text-anchor="middle">真实光标</text>
+  <text x="790" y="630" font-family="Microsoft YaHei, Segoe UI, sans-serif" font-size="21" fill="#8B7765" text-anchor="middle">真实光标</text>
 
-  <!-- dashed chase trail -->
-  <path d="M 540 654 C 575 664, 600 640, 616 596" fill="none" stroke="#B49B85" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 14"/>
+  <!-- dashed chase trails -->
+  <path d="M 316 672 C 345 682, 380 668, 393 648" fill="none" stroke="#D9905A" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 13"/>
+  <path d="M 692 654 C 720 662, 752 638, 770 598" fill="none" stroke="#B49B85" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 14"/>
 </svg>`;
 
 async function place(composite, png, height, x, y) {
@@ -121,12 +135,12 @@ async function place(composite, png, height, x, y) {
 
 async function main() {
   const composite = [];
-  // orange cat running on the left
-  await place(composite, framePng('orange', 'run', 2, 6), 292, 130, 428);
-  // black cat (Qianqian) chasing the dot
-  await place(composite, framePng('black', 'walk', 2, 5), 300, 366, 420);
+  // orange cat running on the left, chasing the orange dot
+  await place(composite, framePng('orange', 'run', 2, 6), 292, 96, 428);
+  // black cat (Qianqian) chasing the black dot
+  await place(composite, framePng('black', 'walk', 2, 5), 300, 512, 420);
   // yarn ball
-  await place(composite, framePng('black', 'ball', 0, 10), 122, 760, 590);
+  await place(composite, framePng('black', 'ball', 0, 10), 122, 850, 590);
   // hero: black cat sitting (big) after a pet
   await place(composite, framePng('black', 'sit', 0, 6), 356, 994, 380);
   // orange cat sitting on the right
