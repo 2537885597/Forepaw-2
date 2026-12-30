@@ -122,56 +122,78 @@ std::vector<float> SynthMeow() {
   return s;
 }
 
-// Soft double paw pat ("pa-pa"): a round, low-mid pad thump plus a breathy
-// band-limited "puff" for each tap. Nothing above ~4 kHz, nothing shrill.
-std::vector<float> SynthPat() {
-  const float dur = 0.27f;
+// Soft paw-pad "puji" on the floor (one gentle tap per click):
+//  - a muffled press-in thump (pitch sinks ~150 -> 92 Hz, weighty but quiet),
+//  - a rubbery "puji" squelch from band-limited breath noise through two
+//    sweeping resonators plus a tiny sine squelch,
+//  - a soft rebound swell ~70-80 ms later (the pad springs back),
+//  - everything low-passed twice around 1.5 kHz so there is no hard, crispy
+//    transient anywhere. `pitchScale` / `squishTone` / `dur` / `peak` shape the
+//    slightly deeper right-paw variant.
+std::vector<float> SynthPuji(uint32_t seed, float pitchScale, float squishTone, float dur, float peak, float reboundAt) {
   const int n = static_cast<int>(dur * kRate);
   std::vector<float> s(static_cast<size_t>(n), 0.0f);
-  struct Hit {
-    float at, pitch, amp, noiseAmp;
-  };
-  // Two taps ~0.11 s apart; the second is a touch softer and lower.
-  const Hit hits[] = {{0.004f, 196.0f, 1.0f, 0.9f}, {0.112f, 182.0f, 0.80f, 0.70f}};
-  uint32_t rng = 0x51ED270Bu;
-  const float lpA = 1.0f - expf(-2.0f * 3.14159265f * 1300.0f / kRate);
-  const float lowA = 1.0f - expf(-2.0f * 3.14159265f * 190.0f / kRate);
-  for (const auto& h : hits) {
-    const int start = static_cast<int>(h.at * kRate);
-    double phase = 0.0;
-    float lp1 = 0.0f, lp2 = 0.0f, low = 0.0f;
-    for (int i = start; i < n; ++i) {
-      const float t = static_cast<float>(i - start) / kRate;
-      // Soft pad: pitch glides from ~196 Hz down to 118 Hz, like a felt pad landing.
-      const float pitch = 118.0f + (h.pitch - 118.0f) * expf(-t / 0.032f);
-      phase += pitch / kRate;
-      const float attack = 1.0f - expf(-t / 0.004f);
-      const float thump = sinf(static_cast<float>(phase) * 6.2831853f) * attack * expf(-t / 0.042f);
-      // Airy paw puff: noise band-limited to roughly 190 Hz .. 1.3 kHz.
-      rng ^= rng << 13;
-      rng ^= rng >> 17;
-      rng ^= rng << 5;
-      const float nz = static_cast<float>(rng & 0xFFFF) / 32768.0f - 1.0f;
-      lp1 += lpA * (nz - lp1);
-      lp2 += lpA * (lp1 - lp2);
-      low += lowA * (lp2 - low);
-      const float puff = lp2 - low;
-      const float puffEnv = attack * (0.55f * expf(-t / 0.028f) + 0.45f * expf(-t / 0.011f));
-      s[static_cast<size_t>(i)] += h.amp * (0.62f * thump + 0.38f * h.noiseAmp * puffEnv * puff);
-    }
-  }
-  // Gently round off the top end and tame the final tail so both taps stay soft.
-  const float smooth = 1.0f - expf(-2.0f * 3.14159265f * 4200.0f / kRate);
-  float z = 0.0f;
+  uint32_t rng = seed ? seed : 0x2F6E2B1u;
+  Svf resLow, resHigh;
+  double phBody = 0.0, phRebound = 0.0, phSquelch = 0.0;
   for (int i = 0; i < n; ++i) {
-    z += smooth * (s[static_cast<size_t>(i)] - z);
     const float t = static_cast<float>(i) / kRate;
-    const float tail = std::min(1.0f, (dur - t) / 0.05f);
-    s[static_cast<size_t>(i)] = z * tail;
+    const float a = 1.0f - expf(-t / 0.007f);  // 7 ms soft onset: no click
+    // 1) Press-in body: a dull, round thump whose pitch sinks as the pad compresses.
+    const float fb = pitchScale * (92.0f + 58.0f * expf(-t / 0.040f) + 4.0f * sinf(t * 2.0f * 3.14159265f * 17.0f));
+    phBody += fb / kRate;
+    const float body = sinf(static_cast<float>(phBody) * 6.2831853f) * a * expf(-t / 0.050f);
+    // 2) Cushion rebound: slower upward swell as the pad puffs back up.
+    const float tr = t - reboundAt;
+    float rebound = 0.0f;
+    if (tr > 0.0f) {
+      const float ar = 1.0f - expf(-tr / 0.022f);
+      const float fr = pitchScale * (94.0f + 46.0f * (1.0f - expf(-tr / 0.035f)));
+      phRebound += fr / kRate;
+      rebound = sinf(static_cast<float>(phRebound) * 6.2831853f) * ar * expf(-tr / 0.045f);
+    }
+    // 3) "Puji" squish: soft breath noise through a low "pu" resonance
+    //    (~560 -> 300 Hz) and a wetter "ji" resonance (~1020 -> 560 Hz).
+    rng ^= rng << 13;
+    rng ^= rng >> 17;
+    rng ^= rng << 5;
+    const float nz = static_cast<float>(rng & 0xFFFF) / 32768.0f - 1.0f;
+    const float cLow = squishTone * (300.0f + 260.0f * expf(-t / 0.055f));
+    const float cHigh = squishTone * (600.0f + 480.0f * expf(-t / 0.050f) + 40.0f * sinf(t * 2.0f * 3.14159265f * 24.0f));
+    resLow.Step(nz, 2.0 * std::sin(kPi * cLow / kRate), 0.48);
+    resHigh.Step(nz, 2.0 * std::sin(kPi * cHigh / kRate), 0.36);
+    float ePress = a * (0.70f * expf(-t / 0.052f) + 0.30f * expf(-t / 0.014f));
+    float eReb = 0.0f;
+    if (tr > 0.0f) eReb = (1.0f - expf(-tr / 0.018f)) * expf(-tr / 0.052f);
+    const float squish = (0.62f * static_cast<float>(resLow.band) + 0.38f * static_cast<float>(resHigh.band)) *
+                         (ePress + 0.48f * eReb);
+    // Soft sine "ji" squeak with a lazy ~34 Hz wobble: gives the squelch a
+    // rounded, mushy identity without any bright edge.
+    const float fj = squishTone * (480.0f + 360.0f * expf(-t / 0.060f));
+    phSquelch += fj * (1.0f + 0.035f * sinf(t * 2.0f * 3.14159265f * 34.0f)) / kRate;
+    const float squeak = sinf(static_cast<float>(phSquelch) * 6.2831853f) * (ePress + 0.52f * eReb);
+    s[static_cast<size_t>(i)] = 0.46f * body + 0.26f * rebound + 1.45f * squish + 0.34f * squeak;
   }
-  Normalize(s, 0.58f);
+  // Two gentle one-pole low-passes around 1.7 kHz keep the tap warm and dull;
+  // a 35 Hz high-pass removes DC, and the tail fades out smoothly.
+  const float lpA = 1.0f - expf(-2.0f * 3.14159265f * 1700.0f / kRate);
+  const float hpA = 1.0f - expf(-2.0f * 3.14159265f * 35.0f / kRate);
+  float lp1 = 0.0f, lp2 = 0.0f, hp = 0.0f;
+  for (int i = 0; i < n; ++i) {
+    const float t = static_cast<float>(i) / kRate;
+    float v = s[static_cast<size_t>(i)];
+    lp1 += lpA * (v - lp1);
+    lp2 += lpA * (lp1 - lp2);
+    hp += hpA * (lp2 - hp);
+    const float tail = std::min(1.0f, (dur - t) / 0.055f);
+    s[static_cast<size_t>(i)] = (lp2 - hp) * tail;
+  }
+  Normalize(s, peak);
   return s;
 }
+
+std::vector<float> SynthPatLeft() { return SynthPuji(0x2F6E2B1u, 1.00f, 1.00f, 0.24f, 0.42f, 0.070f); }
+std::vector<float> SynthPatRight() { return SynthPuji(0x71C3A5Du, 0.88f, 0.90f, 0.26f, 0.40f, 0.078f); }
 
 // Fallback purr for builds without the embedded recording (unit-test binary
 // only; the real app always ships resources/sounds/purr.wav as RCDATA 104).
@@ -219,14 +241,15 @@ std::string EmbeddedPurrWav() {
   return std::string(static_cast<const char*>(data), size);
 }
 
-// Sizes of the WAV files auto-generated by Forepaw-2 v1.0.0 (the "tractor purr"
-// and shrill bell). Files matching these are replaced on upgrade; anything else
-// is treated as a user-customised sound and kept.
+// Sizes of the WAV files auto-generated by earlier Forepaw-2 releases (the
+// v1.0.0 "tractor purr" / shrill bell, and the v1.0.0+ 0.27 s "pa-pa" bell).
+// Files matching these are replaced on upgrade; anything else is treated as a
+// user-customised sound and kept.
 bool IsLegacyDefault(const char* name, size_t size) {
   auto matches = [size](size_t expected) { return size + 16 >= expected && size <= expected + 16; };
   if (std::strcmp(name, "meow.wav") == 0) return matches(22976);
   if (std::strcmp(name, "purr.wav") == 0) return matches(46348);
-  if (std::strcmp(name, "bell.wav") == 0) return matches(27386);
+  if (std::strcmp(name, "bell.wav") == 0) return matches(27386) || matches(11950);
   return false;
 }
 
@@ -243,9 +266,11 @@ void EnsureDefaultSounds(const std::string& dir) {
   EnsureDir(dir);
   const std::string meowPath = JoinPath(dir, "meow.wav");
   const std::string purrPath = JoinPath(dir, "purr.wav");
-  const std::string patPath = JoinPath(dir, "bell.wav");
+  const std::string patLeftPath = JoinPath(dir, "bell.wav");
+  const std::string patRightPath = JoinPath(dir, "bell_right.wav");
   if (NeedsWrite(meowPath, "meow.wav")) WriteWav(meowPath, SynthMeow());
-  if (NeedsWrite(patPath, "bell.wav")) WriteWav(patPath, SynthPat());
+  if (NeedsWrite(patLeftPath, "bell.wav")) WriteWav(patLeftPath, SynthPatLeft());
+  if (NeedsWrite(patRightPath, "bell_right.wav")) WriteWav(patRightPath, SynthPatRight());
   if (NeedsWrite(purrPath, "purr.wav")) {
     const std::string real = EmbeddedPurrWav();
     if (!real.empty()) {
@@ -257,7 +282,10 @@ void EnsureDefaultSounds(const std::string& dir) {
 }
 
 std::string SoundPathFor(SoundKind kind, const std::string& soundDir) {
-  const char* name = kind == SoundKind::Meow ? "meow.wav" : (kind == SoundKind::Purr ? "purr.wav" : "bell.wav");
+  const char* name = "bell.wav";
+  if (kind == SoundKind::Meow) name = "meow.wav";
+  else if (kind == SoundKind::Purr) name = "purr.wav";
+  else if (kind == SoundKind::BellRight) name = "bell_right.wav";
   std::string p = JoinPath(soundDir, name);
   return FileExists(p) ? p : std::string();
 }

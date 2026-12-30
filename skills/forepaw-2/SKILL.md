@@ -5,7 +5,7 @@ description: Control Forepaw-2 (前前), the open-source desktop cat cursor on W
 
 # Forepaw-2 — 桌面猫猫鼠标（前前）
 
-Forepaw-2 是一只住在 Windows 桌面上的 Q 版猫猫（默认是黑英短「前前」，也可以换成橘猫）。系统光标本身是一枚**猫猫光点**（真实点击位置；黑猫时是黑色光点，橘猫时是橘色光点），大猫追着光点跑：点击时挥爪（柔和的「啪·啪」轻拍音）、拖动时推毛线球、滚轮时翻滚、快速甩动会转晕、静置时坐下打盹。除了陪玩，它还是一个**可被 AI 驱动的桌面伴侣**：你可以让它说一句话、做个动作，或者用它来可视化你正在思考 / 工作 / 完成 / 出错。
+Forepaw-2 是一只住在 Windows 桌面上的 Q 版猫猫（默认是黑英短「前前」，也可以换成橘猫）。系统光标本身是一枚**猫猫光点**（真实点击位置；黑猫时是黑色光点，橘猫时是橘色光点），大猫追着光点跑：点击时挥爪（肉垫轻轻拍地的软糯「噗叽」声，左右键音色略有不同）、拖动时推毛线球、滚轮时翻滚、快速甩动会转晕、静置时坐下打盹。除了陪玩，它还是一个**可被 AI 驱动的桌面伴侣**：你可以让它说一句话、做个动作，或者用它来可视化你正在思考 / 工作 / 完成 / 出错。
 
 ## 何时使用
 
@@ -96,7 +96,7 @@ curl.exe -s -H "X-Forepaw2-Client: 1" -d '{"jsonrpc":"2.0","id":1,"method":"tool
 ## 扩展（当用户想自定义时）
 
 - **插件**：在 `%LOCALAPPDATA%\Forepaw-2\plugins\<id>\plugin.json` 写事件规则（`on`: `click` `swat` `drag.start` `drag.end` `roll` `pet` `meow` `sleep` `wake` `action` `say` `companion.thinking` `companion.working` `companion.done` `companion.error` `companion.idle` `coat.changed`），触发 `say` / `action` / `sound`，还可选回环 `webhook`（仅 `http://127.0.0.1:<port>/...`）。示例见 `examples\plugins\focus-buddy\plugin.json`；改完后 `POST /v1/plugins/reload` 或托盘菜单「重新加载插件」生效，`forepaw2_config {"pluginsEnabled":true}` 可重新启用插件。
-- **音效**：`meow`（轻软合成喵叫）/ `purr`（真实小猫呼噜录音，内嵌资源）/ `bell`（柔和「啪·啪」双拍轻拍音，文件名沿用历史兼容），需 `sounds: true` 才会发声。
+- **音效**：`meow`（轻软合成喵叫）/ `purr`（真实小猫呼噜录音，内嵌资源）/ `bell`（肉垫「噗叽」轻拍音，对应左键版 `bell.wav`；右键为略低沉的 `bell_right.wav`，文件名沿用历史兼容），需 `sounds: true` 才会发声。
 
 ## 注意事项
 

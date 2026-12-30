@@ -12,16 +12,17 @@
 
 ### 变更（Changed）
 
-- **点击音效重做**：`bell.wav` 从 2093 / 3136 / 4186 Hz 衰减正弦的刺耳「叮叮叮」改为 0.27 s 的柔和「啪·啪」双拍（软垫低频 thump + 带限噪声 puff，4.2 kHz 一阶低通收尾，峰值 0.58）；文件名与 `sound: "bell"` 插件 API 保留兼容。
+- **点击音效改为肉垫「噗叽」**：`bell.wav`（左键）从 2093 / 3136 / 4186 Hz 衰减正弦的刺耳「叮叮叮」、以及 0.27 s 的「啪·啪」双拍，最终改为 0.24 s 的单次肉垫轻拍——压陷式低沉 body（150→92 Hz 下滑）+ 300–1100 Hz 带限湿润 squelch 噪声与轻软正弦「叽」+ 约 70 ms 后的回弹绵感，1.7 kHz 双一阶低通去脆响（峰值 0.42）；文件名与 `sound: "bell"` 插件 API 保留兼容。
+- **右键点击也有音效**：新增右键专属 `bell_right.wav`（0.26 s，音高与共鸣约低 10–12%，峰值 0.40，略低沉软糯）；左键播 `SoundKind::Bell`（`bell.wav`），右键播 `SoundKind::BellRight`（`bell_right.wav`），左右音效略有不同；`EnsureDefaultSounds` 同时生成/迁移两个文件。
 - **喵叫更柔和**：`meow.wav` 改为共振峰合成的轻软喵声（0.58 s，基频 545→975→545 Hz，双 SVF 共振峰，少量鼻音与呼吸噪声，峰值 0.48）。
-- **旧默认音效自动迁移**：`EnsureDefaultSounds` 按 v1.0.0 自动生成文件的字节数（meow 22976 / purr 46348 / bell 27386，±16 字节）识别旧默认文件并在升级后自动替换为新音效；用户自定义的 wav 不会被覆盖。
+- **旧默认音效自动迁移**：`EnsureDefaultSounds` 按旧版本自动生成文件的字节数（meow 22976 / purr 46348 / bell 27386 与 0.27 s「啪·啪」版 11950，±16 字节）识别旧默认文件并在升级后自动替换为新音效；用户自定义的 wav（含 `bell_right.wav`）不会被覆盖。
 - README「这是什么」段落移除“本项目与 QianCursor 无关，是重新命名的独立开源仓库。”一句；光标相关文案统一表述为“猫猫光点（黑猫黑色 / 橘猫橘色）”；致谢与 LICENSE 增补 KuroCat 呼噜录音来源（MIT，Copyright (c) 2026 KuroCat Contributors）。
 - 托盘菜单文案改为「系统光标改为猫猫光点（随毛色黑/橘）」，`/v1/status` 的 `tagline` 改为“开源猫猫鼠标 · 追着光点跑”。
 
 ### 测试（Tests）
 
-- `tests/test_core.cpp`：新增 `bell.wav` 时长 / 峰值 / 过零率（柔和低中频双拍）、旧默认音效迁移与自定义文件保留断言。
-- `tests/integration.ps1`：新增默认 `cursorColor = black`、默认音效文件尺寸（真实呼噜 > 90 KB、轻拍 8–16 KB、喵叫 > 15 KB）、切橘猫 / 切回黑猫 / MCP 切毛色后的 `cursorColor` 联动断言。
+- `tests/test_core.cpp`：新增 `bell.wav` / `bell_right.wav` 的时长、峰值、过零率、平滑度、回弹包络与左右差异断言，旧默认音效（含 0.27 s「啪·啪」版 11950 字节）迁移与自定义文件保留断言。
+- `tests/integration.ps1`：新增默认 `cursorColor = black`、默认音效文件尺寸（真实呼噜 > 90 KB、左右肉垫轻拍 8–16 KB 且两者不同）、切橘猫 / 切回黑猫 / MCP 切毛色后的 `cursorColor` 联动断言。
 
 ## [1.0.0] — 2026-12-27
 

@@ -1,6 +1,8 @@
 // Forepaw-2 unit tests (no GUI): core helpers, JSON, config, zip safety, sounds, plugins, MCP.
 // Build & run: pwsh -File build.ps1 -Test
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -232,7 +234,7 @@ static void TestSound() {
   std::printf("[sound]\n");
   const std::string dir = TempDir();
   EnsureDefaultSounds(dir);
-  const char* files[] = {"meow.wav", "purr.wav", "bell.wav"};
+  const char* files[] = {"meow.wav", "purr.wav", "bell.wav", "bell_right.wav"};
   for (const char* f : files) {
     const std::string path = JoinPath(dir, f);
     CHECK(FileExists(path));
@@ -242,26 +244,57 @@ static void TestSound() {
     CHECK(bytes.size() > 4 && bytes.compare(0, 4, "RIFF") == 0);
     CHECK(bytes.size() > 12 && bytes.compare(8, 4, "WAVE") == 0);
   }
-  // Soft paw-pat click: a short double-tap (0.22-0.32 s), never shrill/hot.
+  // Soft paw-pad "puji" click: dull, low, gentle and smooth — no shrill chime.
   {
-    std::string bell;
-    CHECK(ReadFileBytes(JoinPath(dir, "bell.wav"), bell));
-    const size_t dataBytes = bell.size() - 44;
-    const double seconds = dataBytes / 2.0 / 22050.0;
-    CHECK(seconds > 0.22 && seconds < 0.32);
-    int16_t peak = 0;
-    int zc = 0, prev = 0, first = 1;
-    for (size_t i = 44; i + 1 < bell.size(); i += 2) {
-      const int16_t s = static_cast<int16_t>(static_cast<uint16_t>(static_cast<uint8_t>(bell[i])) |
-                                             (static_cast<uint16_t>(static_cast<uint8_t>(bell[i + 1])) << 8));
-      if (s > peak || -s > peak) peak = static_cast<int16_t>(s < 0 ? -s : s);
-      const int sign = s >= 0 ? 1 : -1;
-      if (!first && sign != prev) zc++;
-      prev = sign;
-      first = 0;
-    }
-    CHECK(peak < 22000);                  // ~0.67 FS at most: gentle volume
-    CHECK(zc / seconds < 2500.0);         // low-mid "pat", not a high-pitched chime
+    auto analyse = [&](const char* name, double& seconds, double& peakNorm, double& zcr, double& roughness,
+                       double& rebRatio) {
+      std::string bell;
+      CHECK(ReadFileBytes(JoinPath(dir, name), bell));
+      const size_t dataBytes = bell.size() - 44;
+      const size_t n = dataBytes / 2;
+      seconds = n / 22050.0;
+      std::vector<double> x(n);
+      double peak = 0.0, sumSq = 0.0, diffAbs = 0.0, sumAbs = 0.0;
+      int zc = 0;
+      for (size_t i = 0; i < n; ++i) {
+        const int16_t s = static_cast<int16_t>(static_cast<uint16_t>(static_cast<uint8_t>(bell[44 + i * 2])) |
+                                               (static_cast<uint16_t>(static_cast<uint8_t>(bell[45 + i * 2])) << 8));
+        x[i] = s / 32768.0;
+        const double a = x[i] < 0 ? -x[i] : x[i];
+        if (a > peak) peak = a;
+        sumSq += x[i] * x[i];
+        if (i) { if ((x[i] >= 0) != (x[i - 1] >= 0)) ++zc; const double d = x[i] - x[i - 1]; diffAbs += d < 0 ? -d : d; }
+        sumAbs += a;
+      }
+      peakNorm = peak;
+      zcr = zc / seconds;
+      roughness = diffAbs / (sumAbs + 1e-9);  // mean slope per sample: a dull, smooth wave
+      // Rebound swell: RMS around 70-120 ms should still be a noticeable fraction of the 0-50 ms press.
+      auto rmsAt = [&](double a, double b) {
+        size_t i0 = static_cast<size_t>(a * 22050.0), i1 = std::min(n, static_cast<size_t>(b * 22050.0));
+        double e = 0.0;
+        for (size_t i = i0; i < i1; ++i) e += x[i] * x[i];
+        return std::sqrt(e / static_cast<double>(i1 - i0 + 1));
+      };
+      rebRatio = rmsAt(0.070, 0.125) / (rmsAt(0.0, 0.055) + 1e-9);
+    };
+    double lSec, lPeak, lZcr, lRough, lReb, rSec, rPeak, rZcr, rRough, rReb;
+    analyse("bell.wav", lSec, lPeak, lZcr, lRough, lReb);
+    analyse("bell_right.wav", rSec, rPeak, rZcr, rRough, rReb);
+    CHECK(lSec > 0.23 && lSec < 0.25);          // left paw: 0.24 s soft puff
+    CHECK(rSec > 0.25 && rSec < 0.27);          // right paw: slightly longer 0.26 s
+    CHECK(lPeak < 0.50 && rPeak < 0.45);        // quiet, gentle taps (0.42 / 0.40 FS)
+    CHECK(lZcr < 1000.0 && rZcr < 1000.0);      // low, muffled "puji", no high-pitched ring
+    CHECK(lRough < 0.25 && rRough < 0.25);    // smooth, low-passed waveform: no crispy transient (old chime was >> 1)
+    CHECK(lReb > 0.25 && rReb > 0.25);          // audible rebound swell after the press-in
+    // Right-paw tap is measurably different and slightly deeper than left.
+    CHECK(rSec > lSec);
+    CHECK(lPeak > rPeak);
+    std::string lb, rb;
+    CHECK(ReadFileBytes(JoinPath(dir, "bell.wav"), lb));
+    CHECK(ReadFileBytes(JoinPath(dir, "bell_right.wav"), rb));
+    CHECK(lb != rb);
+    CHECK(rZcr <= lZcr + 5.0);                  // right is at least as low/round as left
   }
   // Fallback purr (unit-test binary has no embedded recording) is still generated.
   {
@@ -269,7 +302,7 @@ static void TestSound() {
     CHECK(ReadFileBytes(JoinPath(dir, "purr.wav"), purr));
     CHECK(purr.size() > 20000);
   }
-  // Legacy v1.0.0 auto-generated defaults (known sizes) are upgraded on next Init...
+  // Legacy v1.0.0 / v1.0.0+ auto-generated defaults (known sizes) are upgraded on next Init...
   {
     WriteFileBytes(JoinPath(dir, "bell.wav"), std::string(27386, '\0'));
     WriteFileBytes(JoinPath(dir, "purr.wav"), std::string(46348, '\0'));
@@ -279,18 +312,27 @@ static void TestSound() {
     CHECK(ReadFileBytes(JoinPath(dir, "purr.wav"), purr));
     CHECK(bell.size() != 27386 && bell.compare(0, 4, "RIFF") == 0);
     CHECK(purr.size() != 46348 && purr.compare(0, 4, "RIFF") == 0);
+    // ...including the previous 0.27 s "pa-pa" bell (11950 bytes) replaced by the new "puji" tap.
+    WriteFileBytes(JoinPath(dir, "bell.wav"), std::string(11950, '\0'));
+    EnsureDefaultSounds(dir);
+    CHECK(ReadFileBytes(JoinPath(dir, "bell.wav"), bell));
+    CHECK(bell.size() != 11950 && bell.compare(0, 4, "RIFF") == 0);
   }
-  // ...but a user-customised file is never overwritten.
+  // ...but a user-customised file is never overwritten (both left and right paws).
   {
     const std::string custom = "MY_CUSTOM_SOUND_FILE";
     WriteFileBytes(JoinPath(dir, "meow.wav"), custom);
+    WriteFileBytes(JoinPath(dir, "bell_right.wav"), custom);
     EnsureDefaultSounds(dir);
-    std::string meow;
+    std::string meow, bellRight;
     CHECK(ReadFileBytes(JoinPath(dir, "meow.wav"), meow));
+    CHECK(ReadFileBytes(JoinPath(dir, "bell_right.wav"), bellRight));
     CHECK_EQ(meow, custom);
+    CHECK_EQ(bellRight, custom);
   }
   CHECK_EQ(SoundPathFor(SoundKind::Meow, dir), JoinPath(dir, "meow.wav"));
   CHECK(EndsWith(SoundPathFor(SoundKind::Bell, dir), "bell.wav"));
+  CHECK(EndsWith(SoundPathFor(SoundKind::BellRight, dir), "bell_right.wav"));
   RemoveTree(dir);
 }
 

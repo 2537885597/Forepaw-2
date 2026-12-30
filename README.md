@@ -26,10 +26,10 @@
 - **全屏自动回避**：前台出现无边框全屏应用（游戏、视频、演示）时自动隐藏猫并恢复系统光标，退出全屏后自动回来。
 - **托盘菜单 + 全局热键**：`Ctrl+Alt+F` 摸头（呼噜 + “呼噜呼噜～”），`Ctrl+Alt+P` 暂停 / 恢复；右键托盘图标可切换毛色 / 大小 / 音效 / 光标替换 / 全屏回避 / 开机自启 / 插件 / 打开数据目录 / 查看 API 信息。
 - **柔和可爱的猫猫音效**（首次启动自动生成到数据目录 `sounds\`，默认静音，可在托盘菜单开启）：
-  - `bell.wav`：点击挥爪时的**柔和「啪·啪」双拍**（合成软垫轻拍，0.27 s，低通柔化；文件名沿用 `bell.wav` 以兼容插件 / API 里的 `sound: "bell"`）；
+  - `bell.wav` / `bell_right.wav`（左键 / 右键的**肉垫「噗叽」轻拍**：压陷下沉→柔和回弹的单次软糯轻拍，闷沉无脆响；左 0.24 s 稍亮、右 0.26 s 略低沉，文件名 `bell.wav` 沿用历史兼容，插件 `sound: "bell"` 播左键版）；
   - `purr.wav`：摸头时的**真实小猫呼噜**（取自 KuroCat 的真实猫呼噜录音，裁剪为 3.2 s 无缝循环片段并重采样为 16 kHz 单声道；内嵌在 exe 的 RCDATA 104 资源中，无需联网）；
-  - `meow.wav`：右爪 / 中键喵叫的轻软合成喵声（共振峰合成，不刺耳）。
-  - 旧版 v1.0.0 首次启动自动生成的刺耳铃音与“拖拉机”呼噜（按旧默认文件大小识别）会在升级后自动替换为新音效；你手动替换过的自定义 wav 不会被覆盖。
+  - `meow.wav`：中键喵叫 / 滚轮翻滚时的轻软合成喵声（共振峰合成，不刺耳）。
+  - 旧版自动生成的刺耳铃音、0.27 s「啪·啪」双拍与“拖拉机”呼噜（按旧默认文件大小识别）会在升级后自动替换为新音效；你手动替换过的自定义 wav 不会被覆盖。
 - **可扩展的 AI 生态**：
   - **本地 HTTP API**（仅 `127.0.0.1`，端口 `27601–27621`，需请求头 `X-Forepaw2-Client: 1` 防网页跨站调用）；
   - **MCP Server**（Streamable HTTP `POST /mcp` + `Forepaw-2.exe --mcp` stdio 桥接，内置 8 个 `forepaw2_*` 工具，支持 JSON-RPC 批量与通知）；
@@ -38,7 +38,7 @@
   - **AI 伴侣状态**：`thinking / working / done / error / idle` + 气泡，让猫猫成为 Agent 的可见进度指示器。
 - **体积小、零运行时依赖**：单个静态链接 `Forepaw-2.exe` ≈ **11.3 MB**（其中 9.6 MB 是内嵌帧图集，约 0.1 MB 是真实呼噜录音，程序本体约 1.6 MB）；便携 zip ≈ **10.5 MB**；`Forepaw-2-Setup.exe` ≈ **11.9 MB**。不依赖 .NET / Python / WebView / Electron / VC 运行库。
 - **两种安装方式**：Windows Setup 安装包 + PowerShell 安装脚本（支持在线校验 SHA256 安装与 `-FromZip` 离线安装）。
-- **完整测试**：176 项 C++ 单元测试 + 101 项 PowerShell 集成测试（headless 启动真实进程验证 HTTP API / 事件与插件 / MCP / stdio 桥接 / 音效生成 / 光标颜色状态 / 优雅退出）；Setup 静默安装 / 卸载与 `install.ps1 -FromZip` 均已手动验证。
+- **完整测试**：196 项 C++ 单元测试 + 103 项 PowerShell 集成测试（headless 启动真实进程验证 HTTP API / 事件与插件 / MCP / stdio 桥接 / 音效生成 / 光标颜色状态 / 优雅退出）；Setup 静默安装 / 卸载与 `install.ps1 -FromZip` 均已手动验证。
 
 ## 快速开始
 
@@ -112,9 +112,10 @@ pwsh -File .\build.ps1 -SkipInstaller # 只构建主程序、卸载器与便携 
 | 操作 | 猫猫的反应 |
 | --- | --- |
 | 移动鼠标 | 光点移动，猫转身追过去：慢慢走 `walk`，被甩远时小跑 `run`；停下 0.35 s 后自然回正 |
-| 左键单击 | 朝光点方向挥爪 `swat`（0.42 s）+ 柔和「啪·啪」轻拍音（开启音效时） |
+| 左键单击 | 朝光点方向挥爪 `swat`（0.42 s）+ 肉垫「噗叽」轻拍音（左爪版，开启音效时） |
 | 按住左键拖动（位移 ≥ 3 px） | 伸懒腰推着毛线球跟跑（`drag`），系统光标临时隐藏；松手后毛线球带着惯性滚出淡出 |
-| 右键 / 中键单击 | 右爪挥爪 / 双爪喵叫 |
+| 右键单击 | 右爪挥爪 `swat`（0.42 s）+ 肉垫「噗叽」轻拍音（右爪版，略低沉软糯） |
+| 中键单击 | 双爪喵叫（`meow`）+ 轻软喵声 |
 | 滚轮 | 原地翻滚一圈 `roll`（0.64 s）+ 喵声 |
 | 快速来回甩鼠标（2 s 内急转 6 次） | 原地转圈转晕 `spin`（2.2 s） |
 | 静置（`sleepAfterSec`，默认 4 s） | 依次坐下 `sit` → 趴下 `lieDown` → 打盹 `sleep`（带 Zzz）；鼠标一动 `wake` 醒来 |
@@ -195,7 +196,7 @@ curl.exe -s -H $h -d '{"id":"orange"}' "$b/v1/coats/select"
 ├── plugins\
 │   └── <id>\plugin.json     # 你的插件（id 必须与文件夹同名）
 └── sounds\
-    └── meow.wav / purr.wav / bell.wav   # 默认音效：轻软喵声 / 真实小猫呼噜（内嵌录音）/ 柔和「啪·啪」轻拍
+    └── meow.wav / purr.wav / bell.wav / bell_right.wav   # 默认音效：喵声 / 真实呼噜（内嵌录音）/ 左·右肉垫「噗叽」
 ```
 
 `config.json` 默认值：
@@ -242,7 +243,7 @@ Forepaw-2/
 │   │                            # （托盘、RawInput、热键、渲染调度、API 路由、猫猫光点模式切换）
 │   ├── cat/                     # atlas（帧图集解码/缓存）、pointer（猫猫光点：黑/橘双色 + 守护恢复）、
 │   │                            # bubble（对话气泡分层窗口）
-│   ├── audio/                   # sound（柔和合成音效、真实呼噜 RCDATA 读取、旧默认音效迁移与播放）
+│   ├── audio/                   # sound（柔和合成音效含左右肉垫「噗叽」、真实呼噜 RCDATA 读取、旧默认音效迁移与播放）
 │   ├── core/                    # common（字符串/路径/时间）、json、config、zip、http_client
 │   ├── ext/                     # http_server（127.0.0.1 HTTP 服务）、mcp（JSON-RPC/MCP/stdio 桥）、plugins
 │   ├── platform/                # layered（WS_EX_LAYERED 分层窗口）

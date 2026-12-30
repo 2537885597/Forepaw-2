@@ -986,6 +986,7 @@ void App::HandleRawInput(HRAWINPUT h) {
   if (f & RI_MOUSE_RIGHT_BUTTON_DOWN) {
     pet_.play(black_pawRight, .42, t, "swat");
     lastAnim_ = "swat";
+    sound_.Play(SoundKind::BellRight, cfg_.sounds);  // slightly deeper right-paw "puji"
     DispatchEvents({"click", "swat"});
   }
   if (f & RI_MOUSE_MIDDLE_BUTTON_DOWN) {
@@ -1090,7 +1091,7 @@ void App::ShowTrayMenu() {
   add(kCmdSizeL, L"大小：大（116）", size == "l");
   add(kCmdSizeXl, L"大小：超大（150）", size == "xl");
   AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-  add(kCmdSounds, L"音效（喵叫 / 呼噜 / 啪·啪）", cfg_.sounds);
+  add(kCmdSounds, L"音效（喵叫 / 呼噜 / 噗叽）", cfg_.sounds);
   add(kCmdReplaceCursor, L"系统光标改为猫猫光点（随毛色黑/橘）", cfg_.replaceCursor);
   add(kCmdFullscreen, L"全屏应用时自动回避", cfg_.fullscreenRestore);
   add(kCmdAutostart, L"开机自启动", cfg_.autostart);

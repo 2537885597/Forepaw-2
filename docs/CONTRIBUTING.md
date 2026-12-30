@@ -20,7 +20,7 @@
 ```powershell
 pwsh -File .\build.ps1                 # 完整构建：Forepaw-2.exe、Uninstall.exe、zip、Forepaw-2-Setup.exe、SHA256SUMS.txt
 pwsh -File .\build.ps1 -SkipInstaller  # 只构建主程序、卸载器与便携 zip（更快）
-pwsh -File .\build.ps1 -Test           # 构建后跑单元测试（176 项）+ 集成测试（101 项）
+pwsh -File .\build.ps1 -Test           # 构建后跑单元测试（196 项）+ 集成测试（103 项）
 pwsh -File .\build.ps1 -Clean          # 清理后重建
 pwsh -File .\build.ps1 -RebuildFrames  # 强制重新烘焙美术帧图集
 ```
@@ -47,7 +47,7 @@ pwsh -File .\tests\integration.ps1 -Exe .\dist\Forepaw-2.exe    # 启动 headles
 | `src/cat/` | 帧图集解码与缓存（atlas）、猫猫光点光标（黑 / 橘双色）与守护恢复（pointer）、对话气泡（bubble） | `atlas.h` 只读嵌入资源 `RCDATA 102`；`pointer.h` 必须保证任何退出路径都能恢复光标，切换毛色需重建并重新应用光标 |
 | `src/platform/` | 分层窗口（layered） | GDI/Win32 句柄必须成对释放 |
 | `src/ext/` | HTTP 服务（http_server）、MCP（mcp）、插件（plugins） | 仅监听回环；所有解析必须做边界检查 |
-| `src/audio/` | 柔和合成音效（喵叫 / 「啪·啪」轻拍）、真实呼噜录音（`RCDATA 104`）、旧默认音效迁移与播放（sound） | 仅 winmm；默认静音；自定义 wav 不得被覆盖 |
+| `src/audio/` | 柔和合成音效（喵叫 / 左右肉垫「噗叽」）、真实呼噜录音（`RCDATA 104`）、旧默认音效迁移与播放（sound） | 仅 winmm；默认静音；自定义 wav 不得被覆盖 |
 | `src/app/` | Pet 动画状态机与 App 编排（app.h/app.cpp）、`main.cpp`（含 `--guard`、`--mcp`、`--restore`） | UI 线程只通过 `PostMessage` 接收外部请求；`src/resource.h`、`app.rc`、`app.manifest` |
 | `resources/` | CatCursor 的美术绑定（cat.js / yarn.js，MIT）与 KuroCat 的真实呼噜录音（sounds/purr.wav，MIT） | 运行时**不执行** JS，只作为构建输入 |
 | `tools/bake/` | bake.cjs（帧图集烘焙）、preview.cjs（README 预览图） | 只在构建期使用 |
@@ -86,7 +86,7 @@ feat(installer): add silent setup with embedded payload
 - **新增动作**：`tools/bake/bake.cjs` 的 `CLIPS`（若需要新 clip）→ `src/app/app.cpp` 的 `Pet::render` / `TriggerAction`（动作名、时长、事件）→ `src/ext/mcp.cpp` 的 `forepaw2_action` schema 枚举 → `docs/API_MCP.md`、`skills/forepaw-2/SKILL.md`、`tests/integration.ps1`。
 - **新增 HTTP 端点 / MCP 工具**：`src/app/app.cpp` 的 `ExecOp` / `ExecOnUi` 路由表与 `src/ext/mcp.cpp` 的 `BuildTools` / `tools/call`；保持「未知路由 404、未知方法 405 / -32601、未知工具 -32602、坏 JSON 400 / -32700」；同步 `docs/API_MCP.md`、`skills/forepaw-2/SKILL.md` 并补 `tests/integration.ps1` 与 `tests/test_core.cpp`。
 - **修改光标**：`src/cat/pointer.h` 的 `PaletteFor`（黑 / 橘调色板）、`MakeCursor`（核 / 边 / 白环 / 晕圈参数）与 `kIds` 角色列表；`App::UpdatePointerMode` 负责把当前毛色映射为 `kCursorDotBlack` / `kCursorDotOrange`，`/v1/status.cursorColor` 同步反映；改完手动验证 `--restore`、暂停、关闭开关、全屏切换、换毛色（黑↔橘）与异常结束（结束主进程后观察光标是否被 `--guard` 守护恢复）。
-- **修改音效**：`src/audio/sound.cpp` 的 `SynthMeow` / `SynthPat` / `SynthPurrFallback` 与 `EnsureDefaultSounds`（含旧 v1.0.0 默认文件尺寸迁移：meow 22976 / purr 46348 / bell 27386，±16 字节；其他大小视为用户自定义并保留）；替换 `resources/sounds/purr.wav` 后 `src/app.rc` 的 `RCDATA 104` 会随之更新，请同步 `docs/ART_PIPELINE.md` 与 `CHANGELOG.md`。
+- **修改音效**：`src/audio/sound.cpp` 的 `SynthMeow` / `SynthPuji`（`SynthPatLeft` / `SynthPatRight` 分别为左键 `bell.wav` 与右键 `bell_right.wav`，右键音高/共鸣更低、时值略长）/ `SynthPurrFallback` 与 `EnsureDefaultSounds`（含旧默认文件尺寸迁移：meow 22976 / purr 46348 / 刺耳铃音 27386 / 「啪·啪」双拍 11950，±16 字节；其他大小视为用户自定义并保留，`bell_right.wav` 用户自定义同样保留）；替换 `resources/sounds/purr.wav` 后 `src/app.rc` 的 `RCDATA 104` 会随之更新，请同步 `docs/ART_PIPELINE.md` 与 `CHANGELOG.md`。
 - **修改安装器 / 打包**：重新跑 `build.ps1`（不带 `-SkipInstaller`），并至少手动验证一次：
 
   ```powershell
@@ -98,7 +98,7 @@ feat(installer): add silent setup with embedded payload
 
 ## Pull Request 检查清单
 
-- [ ] `pwsh -File .\build.ps1 -Test` 全部通过（单元 176+ 项、集成 101+ 项，新增功能有对应测试）
+- [ ] `pwsh -File .\build.ps1 -Test` 全部通过（单元 196+ 项、集成 103+ 项，新增功能有对应测试）
 - [ ] 无新增编译告警；无新增运行时依赖
 - [ ] 涉及界面/美术的改动：附上更新后的 `assets/preview.png` 或截图
 - [ ] 涉及 API/MCP/插件字段：`docs/`、`skills/forepaw-2/SKILL.md` 与 `README.md` 已同步

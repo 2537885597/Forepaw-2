@@ -77,12 +77,18 @@ try {
   Check ($r.Json.coat -eq "black" -and $r.Json.coatName -match "黑") "default coat black (黑英短)"
   Check ($r.Json.cursorColor -eq "black") "default cursor dot colour is black"
   # Default sound files generated at startup: real purr recording embedded as RCDATA 104,
-  # soft double paw-pat click (bell.wav), synthesized mew.
+  # soft paw-pad "puji" clicks for left (bell.wav) and right (bell_right.wav) paw, synthesized mew.
   $purrWav = Get-Item -LiteralPath (Join-Path $tmp "sounds\purr.wav") -ErrorAction SilentlyContinue
   $bellWav = Get-Item -LiteralPath (Join-Path $tmp "sounds\bell.wav") -ErrorAction SilentlyContinue
+  $bellRightWav = Get-Item -LiteralPath (Join-Path $tmp "sounds\bell_right.wav") -ErrorAction SilentlyContinue
   $meowWav = Get-Item -LiteralPath (Join-Path $tmp "sounds\meow.wav") -ErrorAction SilentlyContinue
   Check ($purrWav -and $purrWav.Length -gt 90000) "default purr.wav is the embedded real purr recording ($($purrWav.Length) bytes)"
-  Check ($bellWav -and $bellWav.Length -gt 8000 -and $bellWav.Length -lt 16000) "default bell.wav is the short soft pat-pat ($($bellWav.Length) bytes)"
+  Check ($bellWav -and $bellWav.Length -gt 8000 -and $bellWav.Length -lt 16000) "default bell.wav is the soft left-paw puji ($($bellWav.Length) bytes)"
+  Check ($bellRightWav -and $bellRightWav.Length -gt 8000 -and $bellRightWav.Length -lt 16000) "default bell_right.wav is the deeper right-paw puji ($($bellRightWav.Length) bytes)"
+  if ($bellWav -and $bellRightWav) {
+    $same = [Linq.Enumerable]::SequenceEqual([byte[]][IO.File]::ReadAllBytes($bellWav.FullName), [byte[]][IO.File]::ReadAllBytes($bellRightWav.FullName))
+    Check (-not $same -and $bellRightWav.Length -gt $bellWav.Length) "left and right paw taps are different (right slightly deeper/longer)"
+  }
   Check ($meowWav -and $meowWav.Length -gt 15000) "default meow.wav generated ($($meowWav.Length) bytes)"
   Check ($r.Json.cursorEnabled -eq $false -and $r.Json.cursorReplaced -eq $false) "--no-pointer/--headless keeps cursor untouched"
   Check ($r.Json.api -match "127\.0\.0\.1:$port" -and $r.Json.mcp -match "--mcp") "status advertises api & mcp"

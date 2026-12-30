@@ -66,7 +66,7 @@ Frame = { int x, int y, int w, int h, int offset, int length }
 ## 5. 音效资源
 
 - `resources/sounds/purr.wav`（KuroCat MIT，见上表）由 `src/audio/sound.cpp` 的 `EmbeddedPurrWav()` 通过 `FindResourceW(..., MAKEINTRESOURCEW(104), MAKEINTRESOURCEW(10))` 读取；`EnsureDefaultSounds` 在首次启动（或旧 v1.0.0 默认文件迁移）时将其写入数据目录 `sounds\purr.wav`。
-- `meow.wav`（轻软喵叫，0.58 s）与 `bell.wav`（柔和「啪·啪」双拍，0.27 s）在运行时由 `SynthMeow()` / `SynthPat()` 合成（22050 Hz 16-bit 单声道）；无内嵌资源时呼噜退回 `SynthPurrFallback()`。
+- `meow.wav`（轻软喵叫，0.58 s）、`bell.wav`（左键肉垫「噗叽」，0.24 s）与 `bell_right.wav`（右键肉垫「噗叽」，0.26 s 略低沉）在运行时由 `SynthMeow()` / `SynthPatLeft()` / `SynthPatRight()`（共用 `SynthPuji()`）合成（22050 Hz 16-bit 单声道，1.7 kHz 双一阶低通）；无内嵌资源时呼噜退回 `SynthPurrFallback()`。
 - 文件来源许可与署名见 [LICENSE](../LICENSE) 与 README 致谢。
 
 ## 6. 许可与署名
